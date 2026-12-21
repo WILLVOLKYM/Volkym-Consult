@@ -1,0 +1,3058 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Controle de Estoque e Metas — Ótica v11</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f172a;
+      --primary-hover: #1e293b;
+      --entrada: #0d9488;
+      --venda: #16a34a;
+      --passagem: #2563eb;
+      --manutencao: #0891b2;
+      --troca: #ea580c;
+      --permuta: #9333ea;
+      --avaria: #dc2626;
+      --radius: 12px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 48px; }
+
+    /* Header */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.01em; }
+    header .user-info { font-size: 0.85rem; color: #cbd5e1; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .btn-logout {
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .btn-logout:hover { background: rgba(255,255,255,0.22); }
+
+    /* Container */
+    .container { max-width: 1260px; margin: 24px auto; padding: 0 16px; }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 1.05rem; font-weight: 700; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+
+    /* Banner Loja / Fechamento */
+    .store-banner {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .store-banner .store-name { font-size: 1.1rem; font-weight: 800; }
+    .store-banner .store-sub { font-size: 0.82rem; color: #cbd5e1; margin-top: 2px; }
+    .closing-alert {
+      background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
+      padding: 12px 16px; border-radius: 10px; margin-bottom: 18px;
+      font-size: 0.88rem; font-weight: 700;
+    }
+
+    /* KPI / Meta Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 14px;
+    }
+    .kpi-box {
+      border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc;
+    }
+    .kpi-box .kpi-label { font-size: 0.76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .kpi-box .kpi-val { font-size: 1.25rem; font-weight: 800; margin-top: 4px; color: var(--primary); }
+    .kpi-box .kpi-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+    .kpi-val.green { color: #15803d; }
+    .kpi-val.red { color: #b91c1c; }
+    .kpi-val.blue { color: #1d4ed8; }
+
+    /* View Tabs */
+    .view-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .view-tab {
+      padding: 10px 16px; border: 1px solid var(--border); background: #fff; color: var(--muted);
+      border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer;
+    }
+    .view-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Login */
+    .auth-wrapper { max-width: 420px; margin: 50px auto; padding: 0 16px; }
+    .auth-tabs { display: flex; gap: 6px; margin-bottom: 18px; background: #e2e8f0; padding: 4px; border-radius: 10px; }
+    .auth-tab {
+      flex: 1; padding: 9px; border: none; background: transparent; border-radius: 8px;
+      font-weight: 600; font-size: 0.85rem; color: var(--muted); cursor: pointer;
+    }
+    .auth-tab.active { background: #fff; color: var(--primary); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.95rem; outline: none; background: #fff;
+    }
+    .form-group input[type="color"] { height: 42px; padding: 4px; cursor: pointer; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--passagem); }
+    .btn-primary {
+      width: 100%; padding: 11px 16px; background: var(--primary); color: #fff; border: none;
+      border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 10px; text-align: center; }
+
+    /* Categories */
+    .cat-header {
+      background: #f1f5f9; padding: 10px 14px; border-radius: 8px; font-weight: 800;
+      font-size: 0.92rem; letter-spacing: 0.04em; color: var(--primary); margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+    }
+    .items-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; margin-bottom: 14px;
+    }
+    .item-chip {
+      border: 2px solid var(--border); border-radius: 10px; padding: 12px 10px; text-align: center;
+      cursor: pointer; background: #fff; transition: all 0.15s ease; user-select: none;
+    }
+    .item-chip:hover { border-color: #94a3b8; }
+    .item-chip.selected { border-color: var(--primary); background: #eef2ff; box-shadow: 0 0 0 2px rgba(15,23,42,0.12); }
+    .item-chip .name { font-weight: 700; font-size: 0.88rem; }
+    .item-chip .stock-num { font-size: 1.05rem; font-weight: 800; margin-top: 4px; color: var(--primary); }
+    .item-chip .stock-num.low { color: #dc2626; }
+    .item-chip .stock-num.ok { color: #0f766e; }
+    .item-chip .count { font-size: 0.73rem; color: var(--muted); margin-top: 3px; }
+
+    /* Action Buttons */
+    .action-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+    .act-btn {
+      flex: 1; min-width: 110px; padding: 10px 12px; border: none; border-radius: 8px;
+      color: #fff; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: opacity 0.15s;
+    }
+    .act-btn:hover { opacity: 0.9; }
+
+    /* Badges */
+    .badge {
+      display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem;
+      font-weight: 700; color: #fff; white-space: nowrap;
+    }
+    .badge-buy {
+      background: #fee2e2; color: #991b1b; border: 1px solid #f87171;
+      padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; white-space: nowrap;
+    }
+    .badge-ok {
+      background: #dcfce7; color: #166534; border: 1px solid #4ade80;
+      padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+    }
+    .badge-edited {
+      display: inline-block; margin-left: 4px; padding: 2px 6px; border-radius: 6px;
+      font-size: 0.68rem; font-weight: 700; background: #fef3c7; color: #92400e; border: 1px solid #f59e0b;
+    }
+
+    /* Stock setup inputs */
+    .stock-input {
+      width: 78px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px;
+      text-align: center; font-weight: 700; font-size: 0.88rem;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 9px 10px; border: 1px solid var(--border); text-align: center; }
+    th { background: #0f172a; color: #fff; font-weight: 600; white-space: nowrap; }
+    td.text-left, th.text-left { text-align: left; }
+    .cat-row td { background: #e2e8f0; font-weight: 800; text-align: left; color: var(--primary); }
+    .c-atual { background: #f1f5f9; color: #0f172a; font-weight: 800; }
+    .c-atual.neg { color: #dc2626; }
+    .total-row td { background: #f8fafc; font-weight: 800; }
+
+    /* Config Grid */
+    .config-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .config-box { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #f8fafc; }
+    .config-box h4 { font-size: 0.92rem; margin-bottom: 10px; color: var(--primary); }
+    .tag-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .tag-item {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+      border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: #fff; border: 1px solid var(--border);
+    }
+    .tag-item .del-x {
+      background: #fee2e2; color: #b91c1c; border: none; border-radius: 999px;
+      width: 18px; height: 18px; font-size: 0.7rem; font-weight: 800; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+
+    /* Leads / Conversion */
+    .lead-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .progress-bar {
+      width: 100%; height: 10px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 8px;
+    }
+    .progress-fill { height: 100%; transition: width 0.25s ease; }
+
+    /* Toolbar */
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tool-btn {
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: #fff; color: var(--text); font-weight: 700; font-size: 0.83rem; cursor: pointer;
+    }
+    .tool-btn:hover { background: #f1f5f9; }
+    .tool-btn.pdf { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .tool-btn.excel { background: #16a34a; color: #fff; border-color: #16a34a; }
+    .tool-btn.email { background: #2563eb; color: #fff; border-color: #2563eb; }
+    .tool-btn.save { background: var(--entrada); color: #fff; border-color: var(--entrada); }
+    .tool-btn.warn { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .tool-btn.dark { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .tool-btn.danger { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+    .tool-btn.sm { padding: 5px 10px; font-size: 0.76rem; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; padding: 22px; width: 100%; max-width: 440px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25); max-height: 92vh; overflow-y: auto;
+    }
+    .modal h3 { margin-bottom: 6px; font-size: 1.05rem; }
+    .modal p.sub { font-size: 0.84rem; color: var(--muted); margin-bottom: 14px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .btn-cancel {
+      flex: 1; padding: 10px; background: #e2e8f0; color: var(--text); border: none;
+      border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
+    .btn-confirm {
+      flex: 1; padding: 10px; color: #fff; border: none;
+      border-radius: 8px; font-weight: 700; cursor: pointer;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.85rem; font-weight: 600; display: none; z-index: 1100;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    .toast.show { display: block; }
+
+    .hidden { display: none !important; }
+    .print-only { display: none; }
+
+    /* Print / PDF styles */
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #fff; padding: 0; }
+      header, .toolbar, .view-tabs, .no-print, .btn-logout, #authView, #managerView { display: none !important; }
+      .print-only { display: block !important; margin-bottom: 16px; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; }
+      body.print-section-only #supervisorView > .card { display: none !important; }
+      body.print-section-only #supervisorView > .card.print-target { display: block !important; }
+    }
+
+    /* Collapsible Categories */
+    .cat-header { cursor: pointer; user-select: none; }
+    .cat-header:hover { background: #e2e8f0; }
+    .cat-toggle-btn {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 6px;
+      padding: 2px 8px; font-size: 0.74rem; font-weight: 700; color: var(--primary);
+      cursor: pointer; margin-left: 8px;
+    }
+    .cat-body.collapsed { display: none; }
+
+    /* SubMeta / Meta dual gradient bar */
+    .progress-fill.goal-bar {
+      background: linear-gradient(90deg, #dc2626 0%, #f59e0b 50%, #16a34a 100%);
+      transition: width 0.35s ease;
+    }
+    .btn-return-res {
+      background: #0d9488; color: #fff; border: none; border-radius: 6px;
+      padding: 4px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-return-res:hover { opacity: 0.9; }
+  </style>
+</head>
+<body>
+
+  <header class="no-print">
+    <h1>Controle de Estoque e Metas — Ótica</h1>
+    <div class="user-info hidden" id="headerUser">
+      <span id="headerUserText"></span>
+      <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
+      <button class="btn-logout" style="background:#0d9488; border-color:#0d9488;" onclick="syncNowManual()">Sincronizar Agora</button>
+      <button class="btn-logout" onclick="logout()">Sair</button>
+    </div>
+  </header>
+
+  <!-- TELA DE LOGIN -->
+  <div id="authView" class="auth-wrapper">
+    <div class="card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchAuthTab('login')">Loja / Gestor</button>
+        <button class="auth-tab" onclick="switchAuthTab('register')">Nova Loja</button>
+        <button class="auth-tab" onclick="switchAuthTab('supervisor')">Supervisão</button>
+      </div>
+
+      <!-- Login Gestor (Isolado por Loja) -->
+      <form id="formLogin" onsubmit="handleManagerLogin(event)">
+        <div class="form-group">
+          <label>Número do Celular da Loja / Gestor</label>
+          <input type="tel" id="loginPhone" placeholder="(21) 99999-9999" maxlength="15" oninput="maskPhone(this)" required />
+        </div>
+        <div class="form-group">
+          <label>Senha de 4 dígitos</label>
+          <input type="password" id="loginPin" placeholder="••••" maxlength="4" inputmode="numeric" pattern="\d{4}" required />
+        </div>
+        <button type="submit" class="btn-primary">Entrar na Loja</button>
+        <p class="hint">Cada loja acessa apenas os próprios dados.</p>
+      </form>
+
+      <!-- Cadastro Nova Loja -->
+      <form id="formRegister" class="hidden" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Nome da Loja / Gestor</label>
+          <input type="text" id="regName" placeholder="Ex: Loja Centro - João" required />
+        </div>
+        <div class="form-group">
+          <label>Número do Celular (Login Independente)</label>
+          <input type="tel" id="regPhone" placeholder="(21) 99999-9999" maxlength="15" oninput="maskPhone(this)" required />
+        </div>
+        <div class="form-group">
+          <label>Criar Senha (4 dígitos)</label>
+          <input type="password" id="regPin" placeholder="Ex: 1234" maxlength="4" inputmode="numeric" pattern="\d{4}" required />
+        </div>
+        <button type="submit" class="btn-primary">Cadastrar Loja e Entrar</button>
+      </form>
+
+      <!-- Login Supervisão -->
+      <form id="formSupervisor" class="hidden" onsubmit="handleSupervisorLogin(event)">
+        <div class="form-group">
+          <label>Senha da Supervisão</label>
+          <input type="password" id="supPin" placeholder="••••" maxlength="4" inputmode="numeric" required />
+        </div>
+        <button type="submit" class="btn-primary">Acessar Painel da Supervisão</button>
+        <p class="hint">Senha inicial da supervisão: <strong>9999</strong></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- ÁREA DO GESTOR (ISOLADA POR LOJA) -->
+  <div id="managerView" class="container hidden">
+    <div class="store-banner">
+      <div>
+        <div class="store-name" id="mgrBannerTitle">Loja</div>
+        <div class="store-sub" id="mgrBannerSub">Acesso individual da loja • Dados isolados</div>
+      </div>
+      <div class="view-tabs" style="margin-bottom:0;">
+        <button class="view-tab active" id="tabMgrMov" onclick="switchManagerTab('mov')">Movimentações & Meta</button>
+        <button class="view-tab" id="tabMgrStock" onclick="switchManagerTab('stock')">Estoque Inicial</button>
+        <button class="view-tab hidden" id="tabMgrBackToSup" style="background:#2563eb; color:#fff; border-color:#2563eb;" onclick="openSupervisorArea()">← Voltar para Supervisão</button>
+      </div>
+    </div>
+
+    <div id="mgrClosingBanner" class="closing-alert hidden"></div>
+
+    <!-- SubMeta e Meta Mensal da Loja -->
+    <div class="card">
+      <div class="card-title">
+        <span>SubMeta &amp; Meta Mensal da Loja (Editadas pela Supervisão)</span>
+        <span style="font-size:0.78rem; color:var(--muted);">Abatimento automático em Venda, Passagem, Manutenção e Marketing</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">SubMeta (1º Alvo)</div>
+          <div class="kpi-val" style="color:#d97706;" id="mgrSubGoalTotal">R$ 0,00</div>
+          <div class="kpi-sub" id="mgrSubGoalPct">0,0% atingido</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Meta Mensal (Alvo Final)</div>
+          <div class="kpi-val blue" id="mgrGoalTotal">R$ 0,00</div>
+          <div class="kpi-sub" id="mgrGoalPct">0,0% atingido</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Abatido (Venda / Passagem / Manut.)</div>
+          <div class="kpi-val green" id="mgrGoalUsed">R$ 0,00</div>
+          <div class="kpi-sub">Soma dos valores lançados</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Saldo Restante da Meta</div>
+          <div class="kpi-val" id="mgrGoalRemaining">R$ 0,00</div>
+          <div class="kpi-sub" id="mgrGoalStatus">Aguardando lançamentos</div>
+        </div>
+      </div>
+      <div style="font-size:0.75rem; font-weight:700; color:var(--muted); margin-bottom:3px;">Progresso da SubMeta (vermelho → verde)</div>
+      <div class="progress-bar" style="margin-top:2px; margin-bottom:10px;">
+        <div class="progress-fill" id="mgrSubGoalProgress" style="width:0%; background:#dc2626;"></div>
+      </div>
+      <div style="font-size:0.75rem; font-weight:700; color:var(--muted); margin-bottom:3px;">Progresso da Meta Mensal (vermelho → verde)</div>
+      <div class="progress-bar" style="margin-top:2px;">
+        <div class="progress-fill" id="mgrGoalProgress" style="width:0%; background:#dc2626;"></div>
+      </div>
+    </div>
+
+    <!-- Aba Movimentações -->
+    <div id="mgrMovPane">
+      <div id="categoriesContainer"></div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>Últimas Movimentações da Loja</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data / Hora</th>
+                <th>Quinzena</th>
+                <th>Categoria</th>
+                <th>Armação</th>
+                <th>Tipo</th>
+                <th>Qtd</th>
+                <th>Valor (R$)</th>
+                <th>Responsável</th>
+                <th>Obs / Correção</th>
+              </tr>
+            </thead>
+            <tbody id="managerHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Aba Estoque Inicial da Loja -->
+    <div id="mgrStockPane" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>Definir Quantidade Inicial de Armações em Loja</span>
+          <button class="tool-btn save" onclick="saveInitialStockForm()">Salvar Estoque em Loja</button>
+        </div>
+        <p style="font-size:0.84rem; color:var(--muted); margin-bottom:14px;">
+          Informe quantas armações existem inicialmente nesta loja. Cada <strong>saída</strong> será subtraída automaticamente e cada <strong>Adição (+)</strong> será somada e registrada com data e hora.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="text-left">Armação</th>
+                <th>Estoque Inicial</th>
+                <th>Adições (+)</th>
+                <th>Saídas (-)</th>
+                <th>Saldo Atual em Loja</th>
+              </tr>
+            </thead>
+            <tbody id="mgrStockTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ranking de Vendas e Parâmetros Comerciais (Gestão) -->
+    <div class="card" id="mgrSalesRankingSection">
+      <div class="card-title">
+        <span>Ranking de Vendas &amp; Parâmetros por Consultor</span>
+        <select id="mgrRankingPeriodFilter" style="padding:5px 8px; border-radius:6px; border:1px solid var(--border); font-size:0.8rem;" onchange="renderManagerSalesMetrics()">
+          <option value="month">Mês Completo</option>
+          <option value="q1">1ª Quinzena (1–15)</option>
+          <option value="q2">2ª Quinzena (16–31)</option>
+        </select>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Ticket Médio (Loja)</div>
+          <div class="kpi-val green" id="mgrKpiAvgTicket">R$ 0,00</div>
+          <div class="kpi-sub" id="mgrKpiSalesQty">0 óculos vendidos</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Total Vendido (Período)</div>
+          <div class="kpi-val blue" id="mgrKpiSalesTotal">R$ 0,00</div>
+          <div class="kpi-sub">Somente vendas registradas</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">% Atingimento SubMeta</div>
+          <div class="kpi-val" style="color:#d97706;" id="mgrKpiSubGoalPctBox">0,0%</div>
+          <div class="kpi-sub">Referência da loja</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">% Atingimento Meta</div>
+          <div class="kpi-val" id="mgrKpiGoalPctBox">0,0%</div>
+          <div class="kpi-sub">Referência da loja</div>
+        </div>
+      </div>
+      <div class="table-wrap" style="margin-top:10px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Posição</th>
+              <th class="text-left">Consultor</th>
+              <th>Qtd. Óculos</th>
+              <th>Valor Total (R$)</th>
+              <th>Ticket Médio</th>
+              <th>% Part. Loja</th>
+            </tr>
+          </thead>
+          <tbody id="mgrConsultantRankingBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Taxa de Conversão ao Final da Área de Gestão -->
+    <div class="card" id="conversionSection">
+      <div class="card-title">
+        <span>Taxa de Conversão & Vazamento de Leads</span>
+        <span style="font-size:0.78rem; color:var(--muted);">Atualização em tempo real</span>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">Leads que Entraram</div>
+          <div class="kpi-val blue" id="convLeadsIn">0</div>
+          <div class="kpi-sub">Total de atendimentos/leads</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Entrou e Comprou (%)</div>
+          <div class="kpi-val green" id="convBuyRate">0,0%</div>
+          <div class="kpi-sub" id="convBuyCount">0 compraram</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Saiu / Vazamento (%)</div>
+          <div class="kpi-val red" id="convLeakRate">0,0%</div>
+          <div class="kpi-sub" id="convLeakCount">0 vazamentos</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Em Andamento / Retorno</div>
+          <div class="kpi-val" id="convPendingCount">0</div>
+          <div class="kpi-sub">Leads sem fechamento ainda</div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:8px;">
+        <label>Motivo rápido (para vazamento / atendimento):</label>
+        <div class="toolbar" style="margin-bottom:8px; gap:6px;">
+          <button type="button" class="tool-btn sm" onclick="setLeadTag('Preço')">Preço</button>
+          <button type="button" class="tool-btn sm" onclick="setLeadTag('Prazo')">Prazo</button>
+          <button type="button" class="tool-btn sm" onclick="setLeadTag('Armação/Estilo')">Armação/Estilo</button>
+          <button type="button" class="tool-btn sm" onclick="setLeadTag('Só orçamento')">Só orçamento</button>
+          <button type="button" class="tool-btn sm" onclick="setLeadTag('Outro')">Outro</button>
+        </div>
+        <label>Observação / Motivo (opcional ao registrar lead ou vazamento)</label>
+        <input type="text" id="leadObsInput" placeholder="Ex: Cliente levou orçamento / Sem armação no estilo / Fechou lente + armação..." />
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:6px;">
+        <strong>Automático:</strong> Quando uma venda é registrada, o sistema contabiliza automaticamente <strong>1 lead convertido</strong>. Use o botão abaixo apenas se houver vazamento (ou venda/conversão manual).
+      </p>
+      <div class="lead-actions">
+        <button class="tool-btn excel" onclick="registerLeadEvent('buy')">✓ Entrou e Comprou</button>
+        <button class="tool-btn danger" onclick="registerLeadEvent('leak')">✕ Saiu / Vazamento</button>
+      </div>
+      <div class="table-wrap" style="margin-top:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Evento</th>
+              <th>Qtd</th>
+              <th class="text-left">Observação</th>
+            </tr>
+          </thead>
+          <tbody id="leadHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ÁREA DA SUPERVISÃO -->
+  <div id="supervisorView" class="container hidden">
+    <div class="print-only">
+      <h2 id="printTitle">Relatório de Estoque e Metas — Supervisão</h2>
+      <p id="printTimestamp" style="font-size:0.85rem; color:#475569; margin-top:4px;"></p>
+    </div>
+
+    <!-- Visão Integrada de Todas as Lojas (Sem sair nem relogar) -->
+    <div class="card no-print">
+      <div class="card-title">
+        <span>Painel Integrado de Todas as Lojas (Troca Rápida e Edição)</span>
+      </div>
+      <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">
+        Clique em <strong>Visualizar</strong> para alternar entre lojas instantaneamente sem precisar sair e logar, ou em <strong>Editar Dados</strong> para alterar nome, celular, senha ou meta da loja.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="text-left">Loja / Gestor</th>
+              <th>Celular (Login)</th>
+              <th>Senha</th>
+              <th>SubMeta</th>
+              <th>Meta Mensal</th>
+              <th>Abatido</th>
+              <th>Saldo da Meta</th>
+              <th>Conversão / Vazamento</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="supIntegratedStoresBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Seletor Individual de Loja -->
+    <div class="card no-print">
+      <div class="card-title">
+        <span>Controle Individual da Loja Selecionada</span>
+      </div>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:12px; align-items:end;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Loja Selecionada</label>
+          <select id="supStoreSelect" onchange="onSupervisorStoreChange()"></select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>SubMeta da Loja (R$) — 1º Alvo</label>
+          <div style="display:flex; gap:8px;">
+            <input type="number" id="supStoreSubGoalInput" min="0" step="0.01" placeholder="Ex: 15000.00" />
+            <button class="tool-btn warn" onclick="saveStoreSubGoal()">Salvar</button>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Meta Mensal da Loja (R$) — Alvo Final</label>
+          <div style="display:flex; gap:8px;">
+            <input type="number" id="supStoreGoalInput" min="0" step="0.01" placeholder="Ex: 25000.00" />
+            <button class="tool-btn save" onclick="saveStoreGoal()">Salvar</button>
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="tool-btn dark" onclick="openManagerArea()">Abrir Gestão desta Loja</button>
+          <button class="tool-btn warn" onclick="openEditStoreModal(activeStoreId)">Editar Dados da Loja</button>
+          <button class="tool-btn danger" onclick="openResetMonthModal()">Zerar Parâmetros / Planilha</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="supClosingBanner" class="closing-alert hidden"></div>
+
+    <!-- Resumo Financeiro da Meta e Conversão da Loja Selecionada -->
+    <div class="card" id="cardSupSummary">
+      <div class="card-title">
+        <span id="supStoreSummaryTitle">Resumo da Loja</span>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print">
+          <button class="tool-btn dark sm" onclick="printExecutivePDF()">PDF Executivo (1 pág.)</button>
+          <button class="tool-btn pdf sm" onclick="printSection('cardSupSummary', 'Resumo Individual da Loja')">Emitir PDF</button>
+        </div>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <div class="kpi-label">SubMeta (1º Alvo)</div>
+          <div class="kpi-val" style="color:#d97706;" id="supKpiSubGoal">R$ 0,00</div>
+          <div class="kpi-sub" id="supKpiSubGoalPct">0,0% atingido</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Meta Mensal (Final)</div>
+          <div class="kpi-val blue" id="supKpiGoal">R$ 0,00</div>
+          <div class="kpi-sub">Definida pela supervisão</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Abatido (Venda/Passagem/Manut./Marketing)</div>
+          <div class="kpi-val green" id="supKpiUsed">R$ 0,00</div>
+          <div class="kpi-sub">Total descontado da meta</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Saldo Restante da Meta</div>
+          <div class="kpi-val" id="supKpiRem">R$ 0,00</div>
+          <div class="kpi-sub">Meta menos abatimentos</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">% Atingimento da Meta</div>
+          <div class="kpi-val blue" id="supKpiGoalPct">0,0%</div>
+          <div class="kpi-sub">Abatido / Meta mensal</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Ticket Médio (Vendas)</div>
+          <div class="kpi-val green" id="supKpiAvgTicket">R$ 0,00</div>
+          <div class="kpi-sub" id="supKpiSalesQty">0 óculos vendidos</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Conversão / Vazamento</div>
+          <div class="kpi-val" id="supKpiConv">0,0% / 0,0%</div>
+          <div class="kpi-sub" id="supKpiLeadsDetail">0 leads</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Giro / Alerta Estoque (%)</div>
+          <div class="kpi-val" id="supKpiStockPct">0,0% / 0,0%</div>
+          <div class="kpi-sub" id="supKpiStockPctSub">Giro / % itens ≤ 20 un.</div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:2px;">Progresso SubMeta (vermelho → verde)</div>
+        <div class="progress-bar" style="margin-top:2px; margin-bottom:8px;"><div class="progress-fill" id="supSubGoalProgress" style="width:0%; background:#dc2626;"></div></div>
+        <div style="font-size:0.74rem; font-weight:700; color:var(--muted); margin-bottom:2px;">Progresso Meta Mensal (vermelho → verde)</div>
+        <div class="progress-bar" style="margin-top:2px;"><div class="progress-fill" id="supGoalProgress" style="width:0%; background:#dc2626;"></div></div>
+      </div>
+      <div style="margin-top:16px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <h4 style="font-size:0.92rem; color:var(--primary);">Ranking de Vendas por Consultor (Loja Selecionada)</h4>
+          <select id="rankingPeriodFilter" class="no-print" style="padding:5px 8px; border-radius:6px; border:1px solid var(--border); font-size:0.8rem;" onchange="renderConsultantRanking()">
+            <option value="month">Mês Completo</option>
+            <option value="q1">1ª Quinzena (1–15)</option>
+            <option value="q2">2ª Quinzena (16–31)</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Posição</th>
+                <th class="text-left">Consultor</th>
+                <th>Qtd. Óculos</th>
+                <th>Valor Total (R$)</th>
+                <th>Ticket Médio</th>
+                <th>% Part. Loja</th>
+              </tr>
+            </thead>
+            <tbody id="supConsultantRankingBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Relatórios Quinzenais (1 a 15, 16 a 31) e Balanço Total do Mês -->
+    <div class="card" id="cardSupReports">
+      <div class="card-title">
+        <span>Relatórios Quinzenais e Balanço Total do Mês</span>
+        <button class="tool-btn pdf no-print sm" onclick="printSection('cardSupReports', 'Relatórios Quinzenais e Balanço Total do Mês')">Emitir PDF</button>
+      </div>
+      <div class="view-tabs no-print">
+        <button class="view-tab active" id="tabPeriodQ1" onclick="switchPeriodTab('q1')">1ª Quinzena (Dia 1 a 15)</button>
+        <button class="view-tab" id="tabPeriodQ2" onclick="switchPeriodTab('q2')">2ª Quinzena (Dia 16 a 31)</button>
+        <button class="view-tab" id="tabPeriodMonth" onclick="switchPeriodTab('month')">Balanço Total do Mês (Todos os Dias)</button>
+      </div>
+      <div class="toolbar no-print">
+        <button class="tool-btn pdf" onclick="exportPDF()">Exportar PDF</button>
+        <button class="tool-btn excel" onclick="exportExcel()">Exportar Excel (.xls)</button>
+        <button class="tool-btn" onclick="exportCSV()">Exportar CSV</button>
+        <button class="tool-btn email" onclick="sendEmail()">Enviar por E-mail</button>
+        <button class="tool-btn" onclick="exportBackup()">Backup (JSON)</button>
+        <label class="tool-btn" style="cursor:pointer;">
+          Restaurar Backup
+          <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+        </label>
+        <button class="tool-btn save" onclick="saveChangesManual()">Salvar Alterações</button>
+        <button class="tool-btn" onclick="changeSupervisorPin()">Alterar Senha Supervisão</button>
+      </div>
+      <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
+        <strong>Salvamento:</strong> Todas as alterações são salvas automaticamente no navegador (<code>localStorage</code>) a cada ação, e o botão <strong>Salvar Alterações</strong> força a gravação e exibe confirmação imediata.
+      </p>
+      <h3 id="periodReportHeading" style="font-size:0.95rem; margin-bottom:10px; color:var(--primary);"></h3>
+      <div class="table-wrap">
+        <table id="summaryTable">
+          <thead id="summaryTableHead"></thead>
+          <tbody id="summaryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Parâmetro Mensal de Entradas x Saídas (Sugestão de Compra / Reposição) -->
+    <div class="card" id="cardSupPurchase">
+      <div class="card-title">
+        <span>Parâmetro de Compra / Reposição Mensal (Entradas x Saídas do Mês)</span>
+        <button class="tool-btn pdf no-print sm" onclick="printSection('cardSupPurchase', 'Parâmetro de Compra / Reposição Mensal')">Emitir PDF</button>
+      </div>
+      <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">
+        Compara o total de armações que <strong>entraram</strong> e <strong>saíram</strong> no mês na loja selecionada e monitora o <strong>estoque físico</strong>. Sinaliza alerta quando o <strong>saldo em estoque chega a 20 unidades</strong> (ou abaixo) ou quando há déficit mensal de compra.
+      </p>
+      <div class="kpi-grid" style="margin-bottom:14px;">
+        <div class="kpi-box">
+          <div class="kpi-label">Total de Entradas no Mês</div>
+          <div class="kpi-val green" id="buyKpiIn">+0</div>
+          <div class="kpi-sub">Armações adicionadas</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Total de Saídas no Mês</div>
+          <div class="kpi-val red" id="buyKpiOut">-0</div>
+          <div class="kpi-sub">Vendas, passagens, avarias etc.</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Balanço Líquido (Entr. - Saíd.)</div>
+          <div class="kpi-val" id="buyKpiNet">0</div>
+          <div class="kpi-sub">Negativo = necessidade de compra</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Itens em Alerta (≤ 20 un.)</div>
+          <div class="kpi-val red" id="buyKpiAlert20">0 itens</div>
+          <div class="kpi-sub">Estoque atingiu 20 unidades ou menos</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Sugestão Total de Compra</div>
+          <div class="kpi-val red" id="buyKpiTotalBuy">0 un.</div>
+          <div class="kpi-sub" id="buyKpiRepPct">0,0% do giro • 0,0% itens c/ déficit</div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="text-left">Armação</th>
+              <th>Entradas no Mês (+)</th>
+              <th>Saídas no Mês (-)</th>
+              <th>Balanço (E - S)</th>
+              <th>Saldo em Estoque</th>
+              <th>Sugestão de Compra</th>
+              <th>Status (Alerta ≤ 20 un.)</th>
+            </tr>
+          </thead>
+          <tbody id="purchaseParamBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Personalização: Categorias, Armações e Opções de Saída -->
+    <div class="card no-print">
+      <div class="card-title">
+        <span>Configurar Categorias, Armações e Opções de Movimentação</span>
+      </div>
+      <div class="config-grid">
+        <!-- NOVO: Adicionar / Remover Categorias -->
+        <div class="config-box">
+          <h4>Gerenciar Categorias (Adicionar / Remover)</h4>
+          <div class="form-group">
+            <label>Nova Categoria</label>
+            <input type="text" id="newCategoryName" placeholder="Ex: UNISSEX, PLUS SIZE, PREMIUM..." />
+          </div>
+          <button class="tool-btn save" style="width:100%;" onclick="addNewCategory()">+ Adicionar Categoria</button>
+          <div class="tag-list" id="configCategoriesList"></div>
+        </div>
+
+        <div class="config-box">
+          <h4>Adicionar Nova Armação em Categoria</h4>
+          <div class="form-group">
+            <label>Categoria</label>
+            <select id="newItemCat" onchange="renderQuickFrameButtons()"></select>
+          </div>
+          <div class="form-group">
+            <label>Nome da Armação</label>
+            <input type="text" id="newItemName" placeholder="Ex: TITÂNIO, TR-90, ESPORTIVO..." />
+          </div>
+          <button class="tool-btn save" style="width:100%;" onclick="addNewFrameItem()">+ Adicionar Armação</button>
+          <div style="margin-top:12px;">
+            <label style="display:block; font-size:0.78rem; font-weight:700; color:var(--muted); margin-bottom:6px;">
+              Opções Rápidas para Adicionar ao Menu (com confirmação):
+            </label>
+            <div class="tag-list" id="quickFrameButtonsList" style="margin-top:0;"></div>
+          </div>
+          <div class="tag-list" id="configItemsList"></div>
+        </div>
+
+        <div class="config-box">
+          <h4>Gerenciar Consultores (Adicionar / Renomear / Remover)</h4>
+          <div class="form-group">
+            <label>Nome do Consultor</label>
+            <input type="text" id="newConsultantName" placeholder="Ex: Carlos, Fernanda, Lucas..." />
+          </div>
+          <button class="tool-btn save" style="width:100%;" onclick="addNewConsultant()">+ Adicionar Consultor</button>
+          <div class="tag-list" id="configConsultantsList"></div>
+        </div>
+
+        <div class="config-box">
+          <h4>Adicionar Nova Opção de Saída / Movimentação</h4>
+          <div class="form-group">
+            <label>Nome da Opção</label>
+            <input type="text" id="newExitLabel" placeholder="Ex: Devolução, Garantia, Doação..." />
+          </div>
+          <div class="form-group">
+            <label>Cor do Botão / Coluna na Planilha</label>
+            <input type="color" id="newExitColor" value="#0284c7" />
+          </div>
+          <button class="tool-btn save" style="width:100%;" onclick="addNewExitType()">+ Adicionar Opção</button>
+          <div class="tag-list" id="configExitsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Histórico Completo com Correção Mediante Justificativa -->
+    <div class="card">
+      <div class="card-title">
+        <span>Histórico Completo da Loja Selecionada (com Correção da Supervisão)</span>
+        <select id="historyPeriodFilter" class="no-print" style="padding:5px 8px; border-radius:6px; border:1px solid var(--border); font-size:0.8rem;" onchange="renderHistoryTable('supHistoryBody', activeStoreId, 500, true)">
+          <option value="month">Mês Completo</option>
+          <option value="q1">1ª Quinzena (1–15)</option>
+          <option value="q2">2ª Quinzena (16–31)</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data / Hora</th>
+              <th>Quinzena</th>
+              <th>Categoria</th>
+              <th>Armação</th>
+              <th>Tipo</th>
+              <th>Qtd</th>
+              <th>Valor (R$)</th>
+              <th>Responsável</th>
+              <th>Observação / Justificativa</th>
+              <th class="no-print">Ação</th>
+            </tr>
+          </thead>
+          <tbody id="supHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Log de Auditoria de Correções e Zeramentos -->
+    <div class="card">
+      <div class="card-title">
+        <span>Auditoria de Correções, Edições e Zeramentos da Supervisão</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data / Hora da Ação</th>
+              <th>Loja</th>
+              <th>Evento / Registro</th>
+              <th>Antes</th>
+              <th>Depois</th>
+              <th class="text-left">Justificativa</th>
+            </tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE MOVIMENTAÇÃO -->
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="modalTitle">Confirmar Movimentação</h3>
+      <p class="sub" id="modalSub"></p>
+      <div class="form-group">
+        <label>Quantidade</label>
+        <input type="number" id="modalQty" min="1" value="1" />
+      </div>
+      <div class="form-group hidden" id="modalValueGroup">
+        <label id="modalValueLabel">Valor (R$) — será subtraído da Meta Mensal (Venda / Passagem / Manutenção / Marketing)</label>
+        <input type="number" id="modalValue" min="0" step="0.01" placeholder="Ex: 450.00" />
+      </div>
+      <div class="form-group hidden" id="modalConsultantGroup">
+        <label>Consultor Responsável pela Venda</label>
+        <select id="modalConsultant"></select>
+      </div>
+      <div class="form-group">
+        <label>Observação (opcional)</label>
+        <textarea id="modalObs" rows="2" placeholder="Ex: Reposição / Cliente / OS / detalhe..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+        <button class="btn-confirm" id="modalConfirmBtn" onclick="confirmMovement()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR DADOS DA LOJA (SUPERVISÃO) -->
+  <div id="editStoreModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Editar Dados da Loja</h3>
+      <p class="sub">Altere o nome, celular (login), senha de 4 dígitos ou meta mensal da loja.</p>
+      <div class="form-group">
+        <label>Nome da Loja / Gestor</label>
+        <input type="text" id="editStoreName" required />
+      </div>
+      <div class="form-group">
+        <label>Celular (Login Independente)</label>
+        <input type="tel" id="editStorePhone" maxlength="15" oninput="maskPhone(this)" required />
+      </div>
+      <div class="form-group">
+        <label>Senha de 4 dígitos</label>
+        <input type="text" id="editStorePin" maxlength="4" inputmode="numeric" required />
+      </div>
+      <div class="form-group">
+        <label>SubMeta (R$) — 1º Alvo</label>
+        <input type="number" id="editStoreSubGoal" min="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>Meta Mensal (R$) — Alvo Final</label>
+        <input type="number" id="editStoreGoal" min="0" step="0.01" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeEditStoreModal()">Cancelar</button>
+        <button class="btn-confirm" style="background:#ea580c;" onclick="saveEditedStore()">Salvar Alterações</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CORRIGIR REGISTRO (SUPERVISÃO) -->
+  <div id="editLogModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Corrigir Registro da Planilha</h3>
+      <p class="sub" id="editLogSub"></p>
+      <div class="form-group">
+        <label>Categoria</label>
+        <select id="editLogCat" onchange="populateEditLogItems()"></select>
+      </div>
+      <div class="form-group">
+        <label>Armação</label>
+        <select id="editLogItem"></select>
+      </div>
+      <div class="form-group">
+        <label>Tipo de Movimentação</label>
+        <select id="editLogType"></select>
+      </div>
+      <div class="form-group">
+        <label>Quantidade</label>
+        <input type="number" id="editLogQty" min="0" />
+        <small style="font-size:0.74rem; color:var(--muted);">Informe 0 para zerar/anular este lançamento.</small>
+      </div>
+      <div class="form-group">
+        <label>Valor (R$)</label>
+        <input type="number" id="editLogValue" min="0" step="0.01" />
+      </div>
+      <div class="form-group">
+        <label>Consultor (para vendas)</label>
+        <select id="editLogConsultant"></select>
+      </div>
+      <div class="form-group">
+        <label>Justificativa Obrigatória *</label>
+        <textarea id="editLogReason" rows="2" placeholder="Descreva o motivo da correção..." required></textarea>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeEditLogModal()">Cancelar</button>
+        <button class="btn-confirm" style="background:#2563eb;" onclick="saveEditedLog()">Confirmar Correção</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ZERAR PLANILHA NO DIA 1 (SENHA OBRIGATÓRIA) -->
+  <div id="resetMonthModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Zerar Parâmetros / Planilha (Qualquer Data)</h3>
+      <p class="sub" id="resetMonthSub"></p><div class="form-group"><label>Escopo do Zeramento</label><select id="resetScopeSelect"><option value="all">Movimentações, Estoque e Leads da Loja</option><option value="params_only">Apenas Movimentações e Leads (Manter Estoque Inicial)</option></select></div>
+      <div class="form-group">
+        <label>Justificativa do Zeramento *</label>
+        <textarea id="resetReasonInput" rows="2" placeholder="Ex: Virada de mês — início do novo ciclo mensal..."></textarea>
+      </div>
+      <div class="form-group">
+        <label>Confirme a Senha da Supervisão *</label>
+        <input type="password" id="resetConfirmPin" placeholder="••••" maxlength="4" inputmode="numeric" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeResetMonthModal()">Cancelar</button>
+        <button class="btn-confirm" style="background:#b91c1c;" onclick="confirmResetMonth()">Confirmar Zeramento</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const VOLKYM_SYNC = {
+      endpointUrl: 'https://script.google.com/macros/s/AKfycbyhH5aZhvT-Jm4prc_wWd-Q2uJhlfJIMsa-S-D-AsaM6M-D5SnefIdud1XIm2eoTpbBmw/exec',
+      token: 'SuperVolkym2026',
+      sessionKey: 'volkym_v11_session',
+      stateKey: 'volkym_v11_state'
+    };
+
+    function setSyncBadge(text, bg) {
+      const el = document.getElementById('syncStatusBadge');
+      if (!el) return;
+      el.textContent = text;
+      if (bg) el.style.background = bg;
+    }
+
+    function salvarSessaoVolkym(sessao) {
+      try {
+        const raw = JSON.stringify(sessao);
+        localStorage.setItem(VOLKYM_SYNC.sessionKey, raw);
+        sessionStorage.setItem(VOLKYM_SYNC.sessionKey, raw);
+      } catch (_) {}
+    }
+
+    function limparSessaoVolkym() {
+      try {
+        localStorage.removeItem(VOLKYM_SYNC.sessionKey);
+        sessionStorage.removeItem(VOLKYM_SYNC.sessionKey);
+      } catch (_) {}
+    }
+
+    function carregarSessaoVolkym() {
+      try {
+        const raw = localStorage.getItem(VOLKYM_SYNC.sessionKey) || sessionStorage.getItem(VOLKYM_SYNC.sessionKey);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function enviarDadosLojaRemoto(storeId, payload) {
+      if (!VOLKYM_SYNC.endpointUrl || !storeId) return { ok: false, reason: 'config_incompleta' };
+      try {
+        setSyncBadge('Sincronizando...', '#d97706');
+        const bodyData = {
+          token: VOLKYM_SYNC.token,
+          storeId,
+          payload: {
+            ...payload,
+            _meta: {
+              storeName: getStoreNameById(storeId),
+              updatedAt: new Date().toISOString()
+            }
+          }
+        };
+        const res = await fetch(VOLKYM_SYNC.endpointUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(bodyData)
+        });
+        const json = await res.json();
+        if (json && json.ok) {
+          setSyncBadge('Nuvem OK ✓', '#15803d');
+        } else {
+          setSyncBadge('Falha nuvem', '#b91c1c');
+        }
+        return json;
+      } catch (err) {
+        setSyncBadge('Offline (local)', '#64748b');
+        return { ok: false, error: String(err) };
+      }
+    }
+
+    async function puxarDadosSupervisaoRemoto(silent = false) {
+      if (!VOLKYM_SYNC.endpointUrl) return { ok: false };
+      try {
+        setSyncBadge('Buscando...', '#2563eb');
+        const url = `${VOLKYM_SYNC.endpointUrl}?token=${encodeURIComponent(VOLKYM_SYNC.token)}`;
+        const res = await fetch(url, { method: 'GET' });
+        const json = await res.json();
+        if (json && json.ok && json.stores) {
+          const allData = getAllStoreData();
+          let updatedCount = 0;
+          Object.keys(json.stores).forEach(storeId => {
+            const entry = json.stores[storeId];
+            if (entry && entry.data && typeof entry.data === 'object') {
+              const clean = { ...entry.data };
+              delete clean._meta;
+              allData[storeId] = clean;
+              updatedCount++;
+            }
+          });
+          if (updatedCount > 0) {
+            saveAllStoreData(allData);
+          }
+          setSyncBadge(`Sincronizado (${updatedCount})`, '#15803d');
+          if (!silent) showToast(`Sincronização concluída! ${updatedCount} loja(s) atualizada(s) da nuvem.`);
+          if (isSupervisorSession) renderSupervisor();
+          else if (activeStoreId) renderManager();
+          return json;
+        }
+        setSyncBadge('Erro sync', '#b91c1c');
+        if (!silent) showToast('Não foi possível sincronizar os dados da nuvem.');
+        return json;
+      } catch (err) {
+        setSyncBadge('Offline (local)', '#64748b');
+        if (!silent) showToast('Sem conexão com a nuvem. Exibindo dados locais.');
+        return { ok: false, error: String(err) };
+      }
+    }
+
+    async function syncNowManual() {
+      if (activeStoreId && !isSupervisorSession) {
+        await enviarDadosLojaRemoto(activeStoreId, getStoreRecord(activeStoreId));
+        showToast('Dados da loja enviados para a nuvem!');
+      } else {
+        await puxarDadosSupervisaoRemoto(false);
+      }
+    }
+
+    const DEFAULT_CATEGORIES = [
+      { id: 'MASCULINO', label: 'MASCULINO', items: ['ACETATO', 'METAL', 'CLIP-ON', 'SOLAR', 'BALGRIF', 'EPI'] },
+      { id: 'FEMININA', label: 'FEMININA', items: ['ACETATO', 'METAL', 'CLIP-ON', 'SOLAR', 'BALGRIF'] },
+      { id: 'INFANTIL', label: 'INFANTIL', items: ['ACETATO', 'METAL', 'SOLAR'] }
+    ];
+
+    const DEFAULT_EXIT_TYPES = [
+      { id: 'venda', label: 'Venda', color: '#16a34a', subtractsGoal: true },
+      { id: 'passagem', label: 'Passagem', color: '#2563eb', subtractsGoal: true },
+      { id: 'manutencao', label: 'Manutenção', color: '#0891b2', subtractsGoal: true },
+      { id: 'troca', label: 'Troca', color: '#ea580c', subtractsGoal: false },
+      { id: 'permuta', label: 'Permuta', color: '#9333ea', subtractsGoal: false },
+      { id: 'avaria', label: 'Avaria', color: '#dc2626', subtractsGoal: false },
+      { id: 'reserva', label: 'Reserva', color: '#d97706', subtractsGoal: false }
+    ];
+
+    const ENTRADA_TYPE = { id: 'entrada', label: 'Adição (+)', color: '#0d9488', subtractsGoal: false };
+    const GOAL_SUBTRACT_TYPES = ['venda', 'passagem', 'manutencao', 'marketing'];
+    const QUICK_FRAME_PRESETS = ['TITÂNIO', 'TR-90', 'ESPORTIVO', 'ACETATO', 'METAL', 'CLIP-ON', 'SOLAR', 'BALGRIF', 'EPI'];
+
+    const STORAGE_KEYS = {
+      users: 'otica_users_v6',
+      storeData: 'otica_store_data_v6',
+      categories: 'otica_categories_v6',
+      exitTypes: 'otica_exit_types_v6',
+      consultants: 'otica_consultants_v1',
+      auditLogs: 'otica_audit_logs_v6',
+      supPin: 'otica_sup_pin_v1',
+      supEmail: 'otica_sup_email_v1'
+    };
+
+    const DEFAULT_CONSULTANTS = ['Consultor 1', 'Consultor 2'];
+    function getConsultants() {
+      const saved = localStorage.getItem(STORAGE_KEYS.consultants);
+      if (saved) return JSON.parse(saved);
+      return [...DEFAULT_CONSULTANTS];
+    }
+    function saveConsultants(list) {
+      localStorage.setItem(STORAGE_KEYS.consultants, JSON.stringify(list));
+    }
+
+    let currentUser = null;
+    let isSupervisorSession = false;
+    let activeStoreId = null;
+    let currentPeriod = 'q1';
+    let selectedItems = {};
+    let collapsedCategories = {};
+    let pendingAction = null;
+    let editingLogId = null;
+    let editingStoreOriginalPhone = null;
+
+    function itemKey(catId, item) { return `${catId}::${item}`; }
+
+    function formatBRL(val) {
+      const num = Number(val || 0);
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function isFirstDayOfMonth() { return new Date().getDate() === 1; }
+
+    function isLastDayOfMonth() {
+      const now = new Date();
+      const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      return tomorrow.getDate() === 1;
+    }
+
+    function getQuinzenaFromDate(dateObj) {
+      const d = dateObj instanceof Date ? dateObj.getDate() : parseInt(dateObj, 10);
+      return d <= 15 ? 'q1' : 'q2';
+    }
+
+    function getQuinzenaLabel(q) {
+      return q === 'q1' ? '1ª Quinzena (1–15)' : '2ª Quinzena (16–31)';
+    }
+
+    function getCategories() {
+      const saved = localStorage.getItem(STORAGE_KEYS.categories);
+      if (saved) return JSON.parse(saved);
+      return JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+    }
+    function saveCategories(cats) { localStorage.setItem(STORAGE_KEYS.categories, JSON.stringify(cats)); }
+
+    function getExitTypes() {
+      const saved = localStorage.getItem(STORAGE_KEYS.exitTypes);
+      if (saved) return JSON.parse(saved);
+      return JSON.parse(JSON.stringify(DEFAULT_EXIT_TYPES));
+    }
+    function saveExitTypes(types) { localStorage.setItem(STORAGE_KEYS.exitTypes, JSON.stringify(types)); }
+
+    function getAllTypes() { return [ENTRADA_TYPE, ...getExitTypes()]; }
+    function getTypeInfo(typeId) {
+      return getAllTypes().find(t => t.id === typeId) || { id: typeId, label: typeId, color: '#475569', subtractsGoal: false };
+    }
+
+    function doesTypeSubtractGoal(typeId) {
+      const norm = (typeId || '').toLowerCase();
+      if (GOAL_SUBTRACT_TYPES.includes(norm) || norm.includes('marketing')) return true;
+      const t = getExitTypes().find(x => x.id === typeId);
+      return !!(t && t.subtractsGoal);
+    }
+
+    function getUsers() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.users) || '[]'); }
+    function saveUsers(u) { localStorage.setItem(STORAGE_KEYS.users, JSON.stringify(u)); }
+
+    function getAllStoreData() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.storeData) || '{}'); }
+    function saveAllStoreData(d) { localStorage.setItem(STORAGE_KEYS.storeData, JSON.stringify(d)); }
+
+    function ensureStoreRecord(storeId) {
+      const all = getAllStoreData();
+      if (!all[storeId]) {
+        all[storeId] = {
+          subGoal: 0,
+          goal: 0,
+          initialStock: {},
+          logs: [],
+          leads: { inCount: 0, buyCount: 0, leakCount: 0, history: [] }
+        };
+        saveAllStoreData(all);
+      }
+      return all[storeId];
+    }
+
+    function getStoreRecord(storeId) {
+      const all = getAllStoreData();
+      const rec = all[storeId] || {};
+      return {
+        subGoal: Number(rec.subGoal || 0),
+        goal: Number(rec.goal || 0),
+        initialStock: rec.initialStock || {},
+        logs: Array.isArray(rec.logs) ? rec.logs : [],
+        leads: {
+          inCount: Number((rec.leads && rec.leads.inCount) || 0),
+          buyCount: Number((rec.leads && rec.leads.buyCount) || 0),
+          leakCount: Number((rec.leads && rec.leads.leakCount) || 0),
+          history: Array.isArray(rec.leads && rec.leads.history) ? rec.leads.history : []
+        }
+      };
+    }
+
+    function updateStoreRecord(storeId, updaterFn) {
+      const all = getAllStoreData();
+      const current = getStoreRecord(storeId);
+      const next = updaterFn(current);
+      all[storeId] = next;
+      saveAllStoreData(all);
+      enviarDadosLojaRemoto(storeId, next);
+      return next;
+    }
+
+    function getAuditLogs() { return JSON.parse(localStorage.getItem(STORAGE_KEYS.auditLogs) || '[]'); }
+    function saveAuditLogs(a) { localStorage.setItem(STORAGE_KEYS.auditLogs, JSON.stringify(a)); }
+    function getSupPin() { return localStorage.getItem(STORAGE_KEYS.supPin) || '9999'; }
+
+    function getStoreNameById(storeId) {
+      const u = getUsers().find(x => x.phone === storeId);
+      return u ? u.name : (storeId || 'Loja');
+    }
+
+    function hexToLightBg(hex) {
+      const clean = (hex || '#64748b').replace('#', '');
+      if (clean.length !== 6) return '#f1f5f9';
+      const r = parseInt(clean.slice(0, 2), 16);
+      const g = parseInt(clean.slice(2, 4), 16);
+      const b = parseInt(clean.slice(4, 6), 16);
+      return `rgba(${r}, ${g}, ${b}, 0.14)`;
+    }
+
+    function formatPhoneDisplay(digits) {
+      const v = (digits || '').replace(/\D/g, '');
+      if (v.length === 11) return v.replace(/^(\d{2})(\d{5})(\d{4})/, '($1) $2-$3');
+      if (v.length === 10) return v.replace(/^(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
+      return digits || '-';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function maskPhone(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 11);
+      if (v.length > 6) v = v.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, '($1) $2-$3');
+      else if (v.length > 2) v = v.replace(/^(\d{2})(\d{0,5})/, '($1) $2');
+      else if (v.length > 0) v = v.replace(/^(\d{0,2})/, '($1');
+      input.value = v;
+    }
+
+    function switchAuthTab(tab) {
+      document.querySelectorAll('.auth-tab').forEach((b, i) => {
+        b.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1) || (tab === 'supervisor' && i === 2));
+      });
+      document.getElementById('formLogin').classList.toggle('hidden', tab !== 'login');
+      document.getElementById('formRegister').classList.toggle('hidden', tab !== 'register');
+      document.getElementById('formSupervisor').classList.toggle('hidden', tab !== 'supervisor');
+    }
+
+    function switchManagerTab(tab) {
+      document.getElementById('tabMgrMov').classList.toggle('active', tab === 'mov');
+      document.getElementById('tabMgrStock').classList.toggle('active', tab === 'stock');
+      document.getElementById('mgrMovPane').classList.toggle('hidden', tab !== 'mov');
+      document.getElementById('mgrStockPane').classList.toggle('hidden', tab !== 'stock');
+      if (tab === 'stock') renderInitialStockTable();
+      else renderManager();
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const phone = document.getElementById('regPhone').value.replace(/\D/g, '');
+      const pin = document.getElementById('regPin').value.trim();
+      if (phone.length < 10) return showToast('Informe um número de celular válido.');
+      if (!/^\d{4}$/.test(pin)) return showToast('A senha deve ter 4 dígitos numéricos.');
+      const users = getUsers();
+      if (users.find(u => u.phone === phone)) return showToast('Este celular já está cadastrado.');
+      const user = { name, phone, pin, role: 'manager' };
+      users.push(user);
+      saveUsers(users);
+      ensureStoreRecord(phone);
+      isSupervisorSession = false;
+      activeStoreId = phone;
+      loginSuccess(user);
+      showToast('Loja cadastrada com acesso independente!');
+    }
+
+    function handleManagerLogin(e) {
+      e.preventDefault();
+      const phone = document.getElementById('loginPhone').value.replace(/\D/g, '');
+      const pin = document.getElementById('loginPin').value.trim();
+      const user = getUsers().find(u => u.phone === phone && u.pin === pin);
+      if (!user) return showToast('Celular ou senha incorretos.');
+      ensureStoreRecord(user.phone);
+      isSupervisorSession = false;
+      activeStoreId = user.phone;
+      loginSuccess(user);
+    }
+
+    function handleSupervisorLogin(e) {
+      e.preventDefault();
+      const pin = document.getElementById('supPin').value.trim();
+      if (pin !== getSupPin()) return showToast('Senha da supervisão incorreta.');
+      isSupervisorSession = true;
+      const users = getUsers();
+      if (users.length > 0 && !activeStoreId) activeStoreId = users[0].phone;
+      loginSuccess({ name: 'Supervisão', phone: '', role: 'supervisor' });
+    }
+
+    function loginSuccess(user) {
+      currentUser = user;
+      salvarSessaoVolkym({
+        user,
+        isSupervisorSession,
+        activeStoreId
+      });
+      document.getElementById('authView').classList.add('hidden');
+      document.getElementById('headerUser').classList.remove('hidden');
+      updateHeaderLabel();
+      if (user.role === 'supervisor') {
+        openSupervisorArea();
+      } else {
+        document.getElementById('tabMgrBackToSup').classList.add('hidden');
+        document.getElementById('supervisorView').classList.add('hidden');
+        document.getElementById('managerView').classList.remove('hidden');
+        switchManagerTab('mov');
+      }
+    }
+
+    function updateHeaderLabel() {
+      if (isSupervisorSession) {
+        const inMgr = !document.getElementById('managerView').classList.contains('hidden');
+        const stName = activeStoreId ? getStoreNameById(activeStoreId) : 'Nenhuma loja';
+        document.getElementById('headerUserText').textContent = inMgr
+          ? `Supervisão • Loja: ${stName}`
+          : 'Supervisão';
+      } else if (currentUser) {
+        document.getElementById('headerUserText').textContent = currentUser.name;
+      }
+    }
+
+    function openSupervisorArea() {
+      if (!isSupervisorSession) return;
+      document.getElementById('managerView').classList.add('hidden');
+      document.getElementById('supervisorView').classList.remove('hidden');
+      updateHeaderLabel();
+      renderSupervisor();
+    }
+
+    function openManagerArea() {
+      if (!isSupervisorSession) return;
+      if (!activeStoreId) return showToast('Cadastre ou selecione uma loja primeiro.');
+      document.getElementById('supervisorView').classList.add('hidden');
+      document.getElementById('managerView').classList.remove('hidden');
+      document.getElementById('tabMgrBackToSup').classList.remove('hidden');
+      updateHeaderLabel();
+      switchManagerTab('mov');
+    }
+
+    function logout() {
+      limparSessaoVolkym();
+      currentUser = null;
+      isSupervisorSession = false;
+      activeStoreId = null;
+      selectedItems = {};
+      document.getElementById('headerUser').classList.add('hidden');
+      document.getElementById('managerView').classList.add('hidden');
+      document.getElementById('supervisorView').classList.add('hidden');
+      document.getElementById('authView').classList.remove('hidden');
+      document.getElementById('formLogin').reset();
+      document.getElementById('formSupervisor').reset();
+    }
+
+    function filterLogsByPeriod(logs, period) {
+      if (period === 'month') return logs;
+      return logs.filter(l => {
+        const q = l.quinzena || getQuinzenaFromDate(new Date(l.id || Date.now()));
+        return q === period;
+      });
+    }
+
+    function getProgressColor(pct) {
+      if (pct >= 100) return '#16a34a';
+      if (pct >= 70) return '#65a30d';
+      if (pct >= 40) return '#d97706';
+      return '#dc2626';
+    }
+
+    function getGoalSummary(storeId) {
+      const rec = getStoreRecord(storeId);
+      const used = rec.logs
+        .filter(l => doesTypeSubtractGoal(l.type))
+        .reduce((acc, l) => acc + Number(l.amount || 0), 0);
+      const subGoal = Number(rec.subGoal || 0);
+      const goal = Number(rec.goal || 0);
+      const remaining = goal - used;
+      const subRemaining = subGoal - used;
+      const subPct = subGoal > 0 ? Math.max(0, (used / subGoal) * 100) : 0;
+      const goalPct = goal > 0 ? Math.max(0, (used / goal) * 100) : 0;
+      return { subGoal, goal, used, remaining, subRemaining, subPct, goalPct };
+    }
+
+    function getItemStats(storeId, catId, item, period = 'month') {
+      const rec = getStoreRecord(storeId);
+      const initial = Number((rec.initialStock && rec.initialStock[itemKey(catId, item)]) || 0);
+      const exitTypes = getExitTypes();
+      const allLogs = rec.logs.filter(l => l.category === catId && l.item === item);
+      const periodLogs = filterLogsByPeriod(allLogs, period);
+
+      let entrada = 0;
+      const exits = {};
+      exitTypes.forEach(et => exits[et.id] = 0);
+      periodLogs.forEach(l => {
+        const q = Number(l.qty || 0);
+        if (l.type === 'entrada') entrada += q;
+        else exits[l.type] = (exits[l.type] || 0) + q;
+      });
+      const totalExits = Object.values(exits).reduce((a, b) => a + b, 0);
+
+      let totalEntradaAll = 0;
+      let totalExitsAll = 0;
+      allLogs.forEach(l => {
+        const q = Number(l.qty || 0);
+        if (l.type === 'entrada') totalEntradaAll += q;
+        else totalExitsAll += q;
+      });
+      const current = initial + totalEntradaAll - totalExitsAll;
+      return { initial, entrada, exits, totalExits, current, totalEntradaAll, totalExitsAll };
+    }
+
+    function renderClosingBanners() {
+      const isLast = isLastDayOfMonth();
+      const isFirst = isFirstDayOfMonth();
+      const nowStr = new Date().toLocaleDateString('pt-BR');
+      const mgrB = document.getElementById('mgrClosingBanner');
+      const supB = document.getElementById('supClosingBanner');
+
+      let msg = '';
+      if (isLast) {
+        msg = `HOJE (${nowStr}) É O ÚLTIMO DIA DO MÊS: Balanço total de todos os dias do mês disponível para conferência e fechamento.`;
+      } else if (isFirst) {
+        msg = `HOJE (${nowStr}) É O 1º DIA DO MÊS: A supervisão está autorizada a zerar a planilha mensal mediante confirmação por senha.`;
+      }
+
+      if (msg) {
+        mgrB.textContent = msg;
+        mgrB.classList.remove('hidden');
+        supB.textContent = msg;
+        supB.classList.remove('hidden');
+      } else {
+        mgrB.classList.add('hidden');
+        supB.classList.add('hidden');
+      }
+    }
+
+    function renderGoalCardInManager() {
+      const gs = getGoalSummary(activeStoreId);
+      const subTotalEl = document.getElementById('mgrSubGoalTotal');
+      if (subTotalEl) subTotalEl.textContent = formatBRL(gs.subGoal);
+      const subPctEl = document.getElementById('mgrSubGoalPct');
+      if (subPctEl) subPctEl.textContent = gs.subGoal > 0 ? `${gs.subPct.toFixed(1).replace('.', ',')}% atingido` : 'SubMeta não definida';
+
+      document.getElementById('mgrGoalTotal').textContent = formatBRL(gs.goal);
+      const gPctEl = document.getElementById('mgrGoalPct');
+      if (gPctEl) gPctEl.textContent = gs.goal > 0 ? `${gs.goalPct.toFixed(1).replace('.', ',')}% atingido` : 'Meta não definida';
+
+      document.getElementById('mgrGoalUsed').textContent = formatBRL(gs.used);
+      const remEl = document.getElementById('mgrGoalRemaining');
+      remEl.textContent = formatBRL(gs.remaining);
+      remEl.className = 'kpi-val ' + (gs.remaining < 0 ? 'green' : (gs.goal > 0 && gs.goalPct < 50 ? 'red' : 'blue'));
+      document.getElementById('mgrGoalStatus').textContent = gs.goal > 0
+        ? (gs.remaining > 0 ? 'Falta para bater a Meta' : 'Meta mensal atingida/superada!')
+        : 'Meta ainda não definida pela supervisão';
+
+      const subBar = document.getElementById('mgrSubGoalProgress');
+      if (subBar) {
+        const subW = Math.min(100, Math.max(0, gs.subPct));
+        subBar.style.width = subW.toFixed(1) + '%';
+        subBar.style.background = getProgressColor(gs.subPct);
+      }
+
+      const bar = document.getElementById('mgrGoalProgress');
+      if (bar) {
+        const gW = Math.min(100, Math.max(0, gs.goalPct));
+        bar.style.width = gW.toFixed(1) + '%';
+        bar.style.background = getProgressColor(gs.goalPct);
+      }
+    }
+
+    function renderManagerSalesMetrics() {
+      if (!activeStoreId) return;
+      const pf = document.getElementById('mgrRankingPeriodFilter');
+      const period = pf ? pf.value : 'month';
+      const gs = getGoalSummary(activeStoreId);
+      const allSaleLogs = getStoreRecord(activeStoreId).logs.filter(l => l.type === 'venda' && Number(l.qty || 0) > 0);
+      const logs = filterLogsByPeriod(allSaleLogs, period);
+
+      const totalQty = logs.reduce((a, l) => a + Number(l.qty || 0), 0);
+      const totalVal = logs.reduce((a, l) => a + Number(l.amount || 0), 0);
+      const avg = totalQty > 0 ? totalVal / totalQty : 0;
+
+      const avgEl = document.getElementById('mgrKpiAvgTicket');
+      const qtyEl = document.getElementById('mgrKpiSalesQty');
+      const totEl = document.getElementById('mgrKpiSalesTotal');
+      const subBox = document.getElementById('mgrKpiSubGoalPctBox');
+      const gBox = document.getElementById('mgrKpiGoalPctBox');
+
+      if (avgEl) avgEl.textContent = formatBRL(avg);
+      if (qtyEl) qtyEl.textContent = `${totalQty} óculos vendidos`;
+      if (totEl) totEl.textContent = formatBRL(totalVal);
+      if (subBox) {
+        subBox.textContent = `${gs.subPct.toFixed(1).replace('.', ',')}%`;
+        subBox.style.color = getProgressColor(gs.subPct);
+      }
+      if (gBox) {
+        gBox.textContent = `${gs.goalPct.toFixed(1).replace('.', ',')}%`;
+        gBox.style.color = getProgressColor(gs.goalPct);
+      }
+
+      const tbody = document.getElementById('mgrConsultantRankingBody');
+      if (!tbody) return;
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b; padding:14px;">Nenhuma venda registrada neste período.</td></tr>';
+        return;
+      }
+      const map = {};
+      logs.forEach(l => {
+        const key = (l.consultant && l.consultant.trim()) ? l.consultant.trim() : 'Não informado';
+        if (!map[key]) map[key] = { name: key, qty: 0, total: 0 };
+        map[key].qty += Number(l.qty || 0);
+        map[key].total += Number(l.amount || 0);
+      });
+      const ranked = Object.values(map).sort((a, b) => b.total - a.total || b.qty - a.qty);
+      tbody.innerHTML = ranked.map((r, i) => {
+        const rAvg = r.qty > 0 ? r.total / r.qty : 0;
+        const share = totalVal > 0 ? ((r.total / totalVal) * 100).toFixed(1).replace('.', ',') : '0,0';
+        return `<tr>
+          <td><strong>${i + 1}º</strong></td>
+          <td class="text-left"><strong>${r.name}</strong></td>
+          <td><strong>${r.qty}</strong> un.</td>
+          <td style="color:#15803d; font-weight:800;">${formatBRL(r.total)}</td>
+          <td>${formatBRL(rAvg)}</td>
+          <td><strong>${share}%</strong></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderConversionInManager() {
+      const rec = getStoreRecord(activeStoreId);
+      const { inCount, buyCount, leakCount, history } = rec.leads;
+      const buyPct = inCount > 0 ? ((buyCount / inCount) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const leakPct = inCount > 0 ? ((leakCount / inCount) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const pending = Math.max(0, inCount - buyCount - leakCount);
+
+      document.getElementById('convLeadsIn').textContent = inCount;
+      document.getElementById('convBuyRate').textContent = buyPct + '%';
+      document.getElementById('convBuyCount').textContent = `${buyCount} compraram`;
+      document.getElementById('convLeakRate').textContent = leakPct + '%';
+      document.getElementById('convLeakCount').textContent = `${leakCount} vazamentos`;
+      document.getElementById('convPendingCount').textContent = pending;
+
+      const tbody = document.getElementById('leadHistoryBody');
+      if (!history.length) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:#64748b; padding:14px;">Nenhum registro de lead nesta loja ainda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = history.slice(0, 25).map(h => {
+        const badgeColor = h.kind === 'buy' ? '#16a34a' : (h.kind === 'leak' ? '#dc2626' : '#2563eb');
+        return `<tr>
+          <td>${h.timestamp}</td>
+          <td><span class="badge" style="background:${badgeColor};">${h.label}</span></td>
+          <td><strong>${h.qty}</strong></td>
+          <td class="text-left">${h.obs || '-'}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function setLeadTag(tag) {
+      const inp = document.getElementById('leadObsInput');
+      if (!inp) return;
+      const cur = inp.value.trim();
+      inp.value = cur ? `${tag} — ${cur}` : tag;
+      inp.focus();
+    }
+
+    function registerLeadEvent(kind) {
+      if (!activeStoreId) return;
+      const obs = document.getElementById('leadObsInput').value.trim();
+      const dateStr = new Date().toLocaleString('pt-BR');
+      updateStoreRecord(activeStoreId, rec => {
+        const leads = { ...rec.leads, history: [...rec.leads.history] };
+        let label = 'Lead Entrou';
+        if (kind === 'in') {
+          leads.inCount += 1;
+          label = 'Lead Entrou';
+        } else if (kind === 'buy') {
+          leads.buyCount += 1;
+          if (leads.inCount < leads.buyCount + leads.leakCount) leads.inCount += 1;
+          label = 'Entrou e Comprou';
+        } else if (kind === 'leak') {
+          leads.leakCount += 1;
+          if (leads.inCount < leads.buyCount + leads.leakCount) leads.inCount += 1;
+          label = 'Saiu / Vazamento';
+        }
+        leads.history.unshift({ id: Date.now(), timestamp: dateStr, kind, label, qty: 1, obs });
+        return { ...rec, leads };
+      });
+      document.getElementById('leadObsInput').value = '';
+      renderManagerSalesMetrics();
+      renderConversionInManager();
+      showToast('Taxa de conversão atualizada!');
+    }
+
+    function renderManager() {
+      if (!activeStoreId) return;
+      const storeName = getStoreNameById(activeStoreId);
+      document.getElementById('mgrBannerTitle').textContent = storeName;
+      document.getElementById('mgrBannerSub').textContent = `Quinzena atual: ${getQuinzenaLabel(getQuinzenaFromDate(new Date()))} • Dados isolados da loja`;
+
+      renderClosingBanners();
+      renderGoalCardInManager();
+
+      const categories = getCategories();
+      const allTypes = getAllTypes();
+      const container = document.getElementById('categoriesContainer');
+      container.innerHTML = categories.map(cat => {
+        const itemsHtml = cat.items.map(item => {
+          const isSel = selectedItems[cat.id] === item ? 'selected' : '';
+          const st = getItemStats(activeStoreId, cat.id, item, 'month');
+          const cls = st.current <= 0 ? 'low' : 'ok';
+          return `<div class="item-chip ${isSel}" onclick="selectItem('${cat.id}', '${item.replace(/'/g, "\\'")}')">
+            <div class="name">${item}</div>
+            <div class="stock-num ${cls}">Em loja: ${st.current}</div>
+            <div class="count">Inic: ${st.initial} | +${st.entrada} | -${st.totalExits}</div>
+          </div>`;
+        }).join('');
+
+        const btnsHtml = allTypes.map(t =>
+          `<button class="act-btn" style="background:${t.color};" onclick="openModal('${cat.id}', '${t.id}')">${t.label}</button>`
+        ).join('');
+
+        const isCollapsed = !!collapsedCategories[cat.id];
+        return `<div class="card">
+          <div class="cat-header" onclick="toggleCategory('${cat.id}')">
+            <span>${cat.label} <small style="font-weight:600; color:#64748b;">(${cat.items.length} tipos)</small></span>
+            <span style="display:flex; align-items:center; gap:6px;">
+              <span style="font-size:0.78rem; font-weight:600; color:#475569;">
+                ${selectedItems[cat.id] ? 'Selecionado: ' + selectedItems[cat.id] : 'Selecione uma armação'}
+              </span>
+              <button type="button" class="cat-toggle-btn" onclick="event.stopPropagation(); toggleCategory('${cat.id}')">${isCollapsed ? 'Expandir ▼' : 'Reduzir ▲'}</button>
+            </span>
+          </div>
+          <div class="cat-body ${isCollapsed ? 'collapsed' : ''}">
+            <div class="items-grid">${itemsHtml}</div>
+            <div class="action-buttons">${btnsHtml}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      renderHistoryTable('managerHistoryBody', activeStoreId, 30, false);
+      renderConversionInManager();
+    }
+
+    function renderInitialStockTable() {
+      if (!activeStoreId) return;
+      const categories = getCategories();
+      const tbody = document.getElementById('mgrStockTableBody');
+      let html = '';
+      categories.forEach(cat => {
+        html += `<tr class="cat-row"><td colspan="5">${cat.label}</td></tr>`;
+        cat.items.forEach(item => {
+          const st = getItemStats(activeStoreId, cat.id, item, 'month');
+          const k = itemKey(cat.id, item);
+          html += `<tr>
+            <td class="text-left"><strong>${item}</strong></td>
+            <td><input type="number" min="0" class="stock-input" data-key="${k}" value="${st.initial}" /></td>
+            <td style="background:${hexToLightBg(ENTRADA_TYPE.color)}; color:${ENTRADA_TYPE.color}; font-weight:700;">+${st.entrada}</td>
+            <td style="background:#fee2e2; color:#991b1b; font-weight:700;">-${st.totalExits}</td>
+            <td class="c-atual ${st.current < 0 ? 'neg' : ''}">${st.current}</td>
+          </tr>`;
+        });
+      });
+      tbody.innerHTML = html;
+    }
+
+    function saveInitialStockForm() {
+      if (!activeStoreId) return;
+      const inputs = document.querySelectorAll('#mgrStockTableBody .stock-input');
+      const nextMap = {};
+      inputs.forEach(inp => {
+        const val = parseInt(inp.value, 10);
+        nextMap[inp.dataset.key] = isNaN(val) || val < 0 ? 0 : val;
+      });
+      updateStoreRecord(activeStoreId, rec => ({ ...rec, initialStock: nextMap }));
+      renderInitialStockTable();
+      showToast('Estoque inicial da loja salvo!');
+    }
+
+
+    function toggleCategory(catId) {
+      collapsedCategories[catId] = !collapsedCategories[catId];
+      renderManager();
+    }
+
+    function selectItem(catId, item) {
+      selectedItems[catId] = item;
+      renderManager();
+    }
+
+    function openModal(catId, typeId) {
+      const item = selectedItems[catId];
+      if (!item) return showToast(`Selecione uma armação em ${catId} primeiro.`);
+      const typeObj = getTypeInfo(typeId);
+      const st = getItemStats(activeStoreId, catId, item, 'month');
+      const needsValue = doesTypeSubtractGoal(typeId);
+
+      const isSale = typeId === 'venda';
+      pendingAction = { category: catId, item, type: typeId, typeLabel: typeObj.label, color: typeObj.color, needsValue, isSale };
+      document.getElementById('modalTitle').textContent = typeId === 'entrada' ? 'Adicionar ao Estoque' : `Registrar ${typeObj.label}`;
+      document.getElementById('modalSub').textContent = `${catId} — ${item} (Saldo atual: ${st.current})`;
+      document.getElementById('modalQty').value = 1;
+      document.getElementById('modalValue').value = '';
+      document.getElementById('modalObs').value = '';
+      document.getElementById('modalValueGroup').classList.toggle('hidden', !needsValue);
+      const consGroup = document.getElementById('modalConsultantGroup');
+      const consSel = document.getElementById('modalConsultant');
+      if (isSale) {
+        const consList = getConsultants();
+        consSel.innerHTML = `<option value="">-- Selecione o consultor --</option>` + consList.map(c => `<option value="${c}">${c}</option>`).join('');
+        consGroup.classList.remove('hidden');
+      } else {
+        consSel.innerHTML = '';
+        consGroup.classList.add('hidden');
+      }
+      document.getElementById('modalConfirmBtn').textContent = typeId === 'entrada' ? 'Confirmar Adição' : 'Confirmar Registro';
+      document.getElementById('modalConfirmBtn').style.background = typeObj.color;
+      document.getElementById('confirmModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('confirmModal').classList.remove('open');
+      pendingAction = null;
+    }
+
+    function confirmMovement() {
+      if (!pendingAction || !activeStoreId) return;
+      const qty = parseInt(document.getElementById('modalQty').value, 10);
+      if (!qty || qty < 1) return showToast('Quantidade inválida.');
+
+      let amount = 0;
+      if (pendingAction.needsValue) {
+        amount = parseFloat(document.getElementById('modalValue').value || '0');
+        if (isNaN(amount) || amount < 0) return showToast('Informe um valor válido em R$.');
+      }
+
+      const consultant = pendingAction.isSale ? (document.getElementById('modalConsultant').value || '') : '';
+      const obs = document.getElementById('modalObs').value.trim();
+      const now = new Date();
+      const dateStr = now.toLocaleString('pt-BR');
+      const quinzena = getQuinzenaFromDate(now);
+      const actor = isSupervisorSession ? 'Supervisão (visão loja)' : (currentUser ? currentUser.name : 'Gestor');
+      const actionType = pendingAction.type;
+
+      updateStoreRecord(activeStoreId, rec => {
+        const newLog = {
+          id: Date.now(),
+          timestamp: dateStr,
+          quinzena,
+          category: pendingAction.category,
+          item: pendingAction.item,
+          type: actionType,
+          typeLabel: pendingAction.typeLabel,
+          qty,
+          amount,
+          consultant,
+          obs,
+          user: actor
+        };
+        let nextLeads = { ...rec.leads, history: [...(rec.leads.history || [])] };
+        if (actionType === 'venda') {
+          nextLeads.buyCount = Number(nextLeads.buyCount || 0) + qty;
+          nextLeads.inCount = Math.max(Number(nextLeads.inCount || 0) + qty, nextLeads.buyCount + Number(nextLeads.leakCount || 0));
+          nextLeads.history.unshift({
+            id: Date.now() + 1,
+            timestamp: dateStr,
+            kind: 'buy',
+            label: 'Entrou e Comprou (Auto)',
+            qty,
+            obs: `Conversão automática — ${pendingAction.category} ${pendingAction.item}${consultant ? ' • ' + consultant : ''}`
+          });
+        }
+        return { ...rec, logs: [newLog, ...rec.logs], leads: nextLeads };
+      });
+
+      closeModal();
+      renderManager();
+      showToast(actionType === 'entrada' ? 'Adição registrada com data e hora!' : 'Movimentação registrada com sucesso!');
+    }
+
+
+    function returnReservaToStock(logId) {
+      if (!activeStoreId) return;
+      const rec = getStoreRecord(activeStoreId);
+      const target = rec.logs.find(l => l.id === logId);
+      if (!target || target.type !== 'reserva' || target.returned) return;
+      if (!confirm(`Confirmar devolução de ${target.qty} un. de "${target.item}" (${target.category}) para o estoque da loja?`)) return;
+
+      const now = new Date();
+      const dateStr = now.toLocaleString('pt-BR');
+      const quinzena = getQuinzenaFromDate(now);
+      const actor = isSupervisorSession ? 'Supervisão (retorno reserva)' : (currentUser ? currentUser.name : 'Gestor');
+
+      updateStoreRecord(activeStoreId, r => {
+        const updatedLogs = r.logs.map(l => l.id === logId ? { ...l, returned: true, returnedAt: dateStr } : l);
+        const retLog = {
+          id: Date.now(),
+          timestamp: dateStr,
+          quinzena,
+          category: target.category,
+          item: target.item,
+          type: 'entrada',
+          typeLabel: 'Retorno de Reserva (+)',
+          qty: Number(target.qty || 1),
+          amount: 0,
+          consultant: '',
+          obs: `Devolução automática da reserva de ${target.timestamp}`,
+          user: actor
+        };
+        return { ...r, logs: [retLog, ...updatedLogs] };
+      });
+
+      if (isSupervisorSession && !document.getElementById('supervisorView').classList.contains('hidden')) {
+        renderSupervisor();
+      } else {
+        renderManager();
+      }
+      showToast('Armação devolvida ao estoque da loja!');
+    }
+
+    function renderHistoryTable(tbodyId, storeId, limit = 200, showEditBtn = false) {
+      const tbody = document.getElementById(tbodyId);
+      let rawLogs = storeId ? getStoreRecord(storeId).logs : [];
+      if (tbodyId === 'supHistoryBody') {
+        const pf = document.getElementById('historyPeriodFilter');
+        if (pf && pf.value !== 'month') rawLogs = filterLogsByPeriod(rawLogs, pf.value);
+      }
+      const logs = rawLogs.slice(0, limit);
+      const cols = showEditBtn ? 10 : 9;
+      if (!logs.length) {
+        tbody.innerHTML = `<tr><td colspan="${cols}" style="color:#64748b; padding:18px;">Nenhum registro encontrado ainda.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = logs.map(l => {
+        const typeObj = getTypeInfo(l.type);
+        const prefix = l.type === 'entrada' ? '+' : '-';
+        const qLabel = getQuinzenaLabel(l.quinzena || 'q1');
+        const valText = doesTypeSubtractGoal(l.type) ? formatBRL(l.amount || 0) : '-';
+        const editedBadge = l.editedAt ? `<span class="badge-edited" title="Editado em ${l.editedAt}">CORRIGIDO</span>` : '';
+        const obsDisplay = l.lastReason
+          ? `${l.obs || '-'}<br><small style="color:#92400e;"><strong>Justificativa (${l.editedAt}):</strong> ${l.lastReason}</small>`
+          : (l.obs || '-');
+        const isReservaActive = (l.type === 'reserva' && !l.returned);
+        const returnBtnHtml = isReservaActive
+          ? `<button class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(${l.id})">↩ Retornar ao Estoque</button>`
+          : '';
+        const returnedBadge = l.returned ? `<span class="badge-ok" style="margin-left:4px;">DEVOLVIDO</span>` : '';
+        const actionCell = showEditBtn
+          ? `<td class="no-print"><button class="tool-btn warn sm" onclick="openEditLogModal(${l.id})">Corrigir</button>${returnBtnHtml}</td>`
+          : '';
+        return `<tr>
+          <td>${l.timestamp}${editedBadge}</td>
+          <td>${qLabel}</td>
+          <td>${l.category}</td>
+          <td><strong>${l.item}</strong></td>
+          <td><span class="badge" style="background:${typeObj.color};">${typeObj.label}</span></td>
+          <td><strong>${prefix}${l.qty}</strong></td>
+          <td><strong>${valText}</strong></td>
+          <td>${l.user}${l.consultant ? `<br><small style="color:#0f766e;"><strong>Consultor:</strong> ${l.consultant}</small>` : ''}</td>
+          <td class="text-left">${obsDisplay}${returnedBadge}${!showEditBtn && isReservaActive ? "<div style=\"margin-top:4px;\">" + returnBtnHtml + "</div>" : ""}</td>
+          ${actionCell}
+        </tr>`;
+      }).join('');
+    }
+
+    function renderAuditTable() {
+      const tbody = document.getElementById('auditTableBody');
+      const audits = getAuditLogs();
+      if (!audits.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b; padding:16px;">Nenhuma correção ou zeramento registrado até o momento.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = audits.map(a => `<tr>
+        <td><strong>${a.editedAt}</strong></td>
+        <td>${a.storeName || '-'}</td>
+        <td>${a.originalTimestamp || 'Ação'} (${a.originalUser || 'Supervisão'})</td>
+        <td>${a.before}</td>
+        <td><strong>${a.after}</strong></td>
+        <td class="text-left">${a.reason}</td>
+      </tr>`).join('');
+    }
+
+    function openEditLogModal(logId) {
+      if (!isSupervisorSession || !activeStoreId) return;
+      const log = getStoreRecord(activeStoreId).logs.find(l => l.id === logId);
+      if (!log) return showToast('Registro não encontrado.');
+      editingLogId = logId;
+      document.getElementById('editLogSub').textContent = `Loja: ${getStoreNameById(activeStoreId)} • Registro de ${log.timestamp}.`;
+
+      const catSel = document.getElementById('editLogCat');
+      catSel.innerHTML = getCategories().map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+      catSel.value = log.category;
+      populateEditLogItems(log.item);
+
+      const typeSel = document.getElementById('editLogType');
+      typeSel.innerHTML = getAllTypes().map(t => `<option value="${t.id}">${t.label}</option>`).join('');
+      typeSel.value = log.type;
+
+      document.getElementById('editLogQty').value = log.qty;
+      document.getElementById('editLogValue').value = Number(log.amount || 0);
+      const eConsSel = document.getElementById('editLogConsultant');
+      const consList = getConsultants();
+      eConsSel.innerHTML = `<option value="">-- Nenhum / Não informado --</option>` + consList.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (log.consultant && !consList.includes(log.consultant)) {
+        eConsSel.innerHTML += `<option value="${log.consultant}">${log.consultant}</option>`;
+      }
+      eConsSel.value = log.consultant || '';
+      document.getElementById('editLogReason').value = '';
+      document.getElementById('editLogModal').classList.add('open');
+    }
+
+    function populateEditLogItems(preferredItem = '') {
+      const catId = document.getElementById('editLogCat').value;
+      const cat = getCategories().find(c => c.id === catId);
+      const itemSel = document.getElementById('editLogItem');
+      itemSel.innerHTML = (cat ? cat.items : []).map(i => `<option value="${i}">${i}</option>`).join('');
+      if (preferredItem && cat && cat.items.includes(preferredItem)) itemSel.value = preferredItem;
+    }
+
+    function closeEditLogModal() {
+      document.getElementById('editLogModal').classList.remove('open');
+      editingLogId = null;
+    }
+
+    function saveEditedLog() {
+      if (!isSupervisorSession || !activeStoreId || editingLogId === null) return;
+      const reason = document.getElementById('editLogReason').value.trim();
+      if (!reason) return showToast('Informe a justificativa obrigatória para corrigir o registro.');
+
+      const newCat = document.getElementById('editLogCat').value;
+      const newItem = document.getElementById('editLogItem').value;
+      const newType = document.getElementById('editLogType').value;
+      const newQty = parseInt(document.getElementById('editLogQty').value, 10);
+      const newAmount = parseFloat(document.getElementById('editLogValue').value || '0');
+      const newConsultant = document.getElementById('editLogConsultant').value || '';
+      if (isNaN(newQty) || newQty < 0) return showToast('Quantidade inválida.');
+      if (isNaN(newAmount) || newAmount < 0) return showToast('Valor inválido.');
+
+      const rec = getStoreRecord(activeStoreId);
+      const idx = rec.logs.findIndex(l => l.id === editingLogId);
+      if (idx === -1) return showToast('Registro não encontrado.');
+
+      const old = rec.logs[idx];
+      const oldTypeObj = getTypeInfo(old.type);
+      const newTypeObj = getTypeInfo(newType);
+      const editedAt = new Date().toLocaleString('pt-BR');
+
+      const audits = getAuditLogs();
+      audits.unshift({
+        id: Date.now(),
+        editedAt,
+        storeName: getStoreNameById(activeStoreId),
+        originalTimestamp: old.timestamp,
+        originalUser: old.user,
+        before: `${old.category}/${old.item}/${oldTypeObj.label} • Qtd:${old.qty} • ${formatBRL(old.amount || 0)}`,
+        after: `${newCat}/${newItem}/${newTypeObj.label} • Qtd:${newQty} • ${formatBRL(newAmount)}`,
+        reason
+      });
+      saveAuditLogs(audits);
+
+      const nextLogs = [...rec.logs];
+      nextLogs[idx] = {
+        ...old,
+        category: newCat,
+        item: newItem,
+        type: newType,
+        typeLabel: newTypeObj.label,
+        qty: newQty,
+        amount: newAmount,
+        consultant: newConsultant,
+        editedAt,
+        lastReason: reason
+      };
+      updateStoreRecord(activeStoreId, r => ({ ...r, logs: nextLogs }));
+
+      closeEditLogModal();
+      renderSupervisor();
+      showToast('Registro corrigido e registrado na auditoria!');
+    }
+
+    function openEditStoreModal(phone) {
+      if (!isSupervisorSession || !phone) return showToast('Selecione uma loja primeiro.');
+      const user = getUsers().find(u => u.phone === phone);
+      if (!user) return showToast('Loja não encontrada.');
+      const rec = getStoreRecord(phone);
+      editingStoreOriginalPhone = phone;
+      document.getElementById('editStoreName').value = user.name;
+      document.getElementById('editStorePhone').value = formatPhoneDisplay(user.phone);
+      document.getElementById('editStorePin').value = user.pin;
+      const subInp = document.getElementById('editStoreSubGoal');
+      if (subInp) subInp.value = rec.subGoal || 0;
+      document.getElementById('editStoreGoal').value = rec.goal || 0;
+      document.getElementById('editStoreModal').classList.add('open');
+    }
+
+    function closeEditStoreModal() {
+      document.getElementById('editStoreModal').classList.remove('open');
+      editingStoreOriginalPhone = null;
+    }
+
+    function saveEditedStore() {
+      if (!isSupervisorSession || !editingStoreOriginalPhone) return;
+      const newName = document.getElementById('editStoreName').value.trim();
+      const newPhone = document.getElementById('editStorePhone').value.replace(/\D/g, '');
+      const newPin = document.getElementById('editStorePin').value.trim();
+      const newSubGoal = parseFloat((document.getElementById('editStoreSubGoal') && document.getElementById('editStoreSubGoal').value) || '0');
+      const newGoal = parseFloat(document.getElementById('editStoreGoal').value || '0');
+
+      if (!newName) return showToast('Informe o nome da loja.');
+      if (newPhone.length < 10) return showToast('Informe um celular válido.');
+      if (!/^\d{4}$/.test(newPin)) return showToast('A senha deve ter exatamente 4 dígitos.');
+      if (isNaN(newGoal) || newGoal < 0) return showToast('Informe uma meta válida.');
+
+      const users = getUsers();
+      const idx = users.findIndex(u => u.phone === editingStoreOriginalPhone);
+      if (idx === -1) return showToast('Loja não encontrada.');
+
+      if (newPhone !== editingStoreOriginalPhone && users.some(u => u.phone === newPhone)) {
+        return showToast('Já existe outra loja cadastrada com este celular.');
+      }
+
+      const oldUser = { ...users[idx] };
+      const oldGoal = getStoreRecord(editingStoreOriginalPhone).goal;
+
+      users[idx] = { ...users[idx], name: newName, phone: newPhone, pin: newPin };
+      saveUsers(users);
+
+      const allData = getAllStoreData();
+      const currentData = getStoreRecord(editingStoreOriginalPhone);
+      currentData.subGoal = isNaN(newSubGoal) ? 0 : newSubGoal;
+      currentData.goal = newGoal;
+      if (newPhone !== editingStoreOriginalPhone) {
+        allData[newPhone] = currentData;
+        delete allData[editingStoreOriginalPhone];
+        if (activeStoreId === editingStoreOriginalPhone) activeStoreId = newPhone;
+      } else {
+        allData[newPhone] = currentData;
+      }
+      saveAllStoreData(allData);
+
+      const audits = getAuditLogs();
+      audits.unshift({
+        id: Date.now(),
+        editedAt: new Date().toLocaleString('pt-BR'),
+        storeName: newName,
+        originalTimestamp: 'Edição de Dados da Loja',
+        originalUser: 'Supervisão',
+        before: `${oldUser.name} | ${formatPhoneDisplay(oldUser.phone)} | Senha:${oldUser.pin} | Meta:${formatBRL(oldGoal)}`,
+        after: `${newName} | ${formatPhoneDisplay(newPhone)} | Senha:${newPin} | Meta:${formatBRL(newGoal)}`,
+        reason: 'Atualização cadastral pela supervisão'
+      });
+      saveAuditLogs(audits);
+
+      closeEditStoreModal();
+      updateHeaderLabel();
+      renderSupervisor();
+      showToast('Dados da loja atualizados com sucesso!');
+    }
+
+    function openResetMonthModal() {
+      if (!isSupervisorSession) return;
+      if (!activeStoreId) return showToast('Selecione uma loja primeiro.');
+      document.getElementById('resetMonthSub').textContent = `Loja: ${getStoreNameById(activeStoreId)} • Data atual: ${new Date().toLocaleDateString('pt-BR')}. Zeramento liberado em qualquer data mediante senha.`;
+      document.getElementById('resetScopeSelect').value = 'all';
+      document.getElementById('resetReasonInput').value = '';
+      document.getElementById('resetConfirmPin').value = '';
+      document.getElementById('resetMonthModal').classList.add('open');
+    }
+
+    function closeResetMonthModal() {
+      document.getElementById('resetMonthModal').classList.remove('open');
+    }
+
+    function confirmResetMonth() {
+      if (!isSupervisorSession || !activeStoreId) return;
+      const pin = document.getElementById('resetConfirmPin').value.trim();
+      if (pin !== getSupPin()) return showToast('Senha da supervisão incorreta.');
+      const reason = document.getElementById('resetReasonInput').value.trim();
+      if (!reason) return showToast('Informe a justificativa do zeramento.');
+      const scope = document.getElementById('resetScopeSelect').value;
+
+      const storeName = getStoreNameById(activeStoreId);
+      const rec = getStoreRecord(activeStoreId);
+      const prevCount = rec.logs.length;
+      const gs = getGoalSummary(activeStoreId);
+
+      updateStoreRecord(activeStoreId, r => ({
+        ...r,
+        initialStock: scope === 'all' ? {} : r.initialStock,
+        logs: [],
+        leads: { inCount: 0, buyCount: 0, leakCount: 0, history: [] }
+      }));
+
+      const audits = getAuditLogs();
+      audits.unshift({
+        id: Date.now(),
+        editedAt: new Date().toLocaleString('pt-BR'),
+        storeName,
+        originalTimestamp: `Zeramento (${new Date().toLocaleDateString('pt-BR')})`,
+        originalUser: 'Supervisão',
+        before: `${prevCount} movimentações • Abatido: ${formatBRL(gs.used)} • Leads: ${rec.leads.inCount}`,
+        after: scope === 'all'
+          ? `0 movimentações • Estoque zerado • Abatido: ${formatBRL(0)} • Leads: 0`
+          : `0 movimentações • Estoque inicial mantido • Abatido: ${formatBRL(0)} • Leads: 0`,
+        reason
+      });
+      saveAuditLogs(audits);
+
+      closeResetMonthModal();
+      renderSupervisor();
+      showToast(`Parâmetros da ${storeName} zerados com sucesso!`);
+    }
+
+    function renderConfigSection() {
+      const cats = getCategories();
+      const exitTypes = getExitTypes();
+
+      document.getElementById('configCategoriesList').innerHTML = cats.map(c =>
+        `<span class="tag-item">
+          <strong>${c.label}</strong> (${c.items.length})
+          <button class="tool-btn sm warn" style="padding:2px 6px; font-size:0.7rem;" title="Renomear / alterar categoria" onclick="editCategory('${c.id}')">✎</button>
+          <button class="del-x" title="Remover categoria" onclick="removeCategory('${c.id}')">×</button>
+        </span>`
+      ).join('');
+
+      const sel = document.getElementById('newItemCat');
+      const prevCat = sel.value;
+      sel.innerHTML = cats.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+      if (prevCat && cats.some(c => c.id === prevCat)) sel.value = prevCat;
+      renderQuickFrameButtons();
+
+      document.getElementById('configItemsList').innerHTML = cats.map(c =>
+        c.items.map(i => {
+          const safeItem = i.replace(/'/g, "\\'");
+          return `<span class="tag-item">
+            <button type="button" class="tool-btn sm save" style="padding:2px 7px; font-size:0.72rem;" title="Adicionar ${i} ao menu da categoria selecionada" onclick="addPresetFrameToMenu('${safeItem}')">+ ${c.label}: ${i}</button>
+            <button class="tool-btn sm warn" style="padding:2px 5px; font-size:0.68rem;" title="Renomear armação" onclick="editFrameItem('${c.id}', '${safeItem}')">✎</button>
+            <button class="del-x" title="Remover armação desta categoria" onclick="removeFrameItem('${c.id}', '${safeItem}')">×</button>
+          </span>`;
+        }).join('')
+      ).join('');
+
+      document.getElementById('configExitsList').innerHTML = exitTypes.map(t =>
+        `<span class="tag-item" style="border-color:${t.color}; color:${t.color};">
+          ● <strong>${t.label}</strong>
+          <button class="tool-btn sm warn" style="padding:2px 5px; font-size:0.68rem;" title="Editar opção" onclick="editExitType('${t.id}')">✎</button>
+          <button class="del-x" title="Remover opção" onclick="removeExitType('${t.id}')">×</button>
+        </span>`
+      ).join('');
+
+      const consBox = document.getElementById('configConsultantsList');
+      if (consBox) {
+        const cons = getConsultants();
+        consBox.innerHTML = cons.map(c => {
+          const safeC = c.replace(/'/g, "\\'");
+          return `<span class="tag-item">
+            <strong>${c}</strong>
+            <button class="tool-btn sm warn" style="padding:2px 5px; font-size:0.68rem;" title="Renomear consultor" onclick="editConsultant('${safeC}')">✎</button>
+            <button class="del-x" title="Remover consultor" onclick="removeConsultant('${safeC}')">×</button>
+          </span>`;
+        }).join('');
+      }
+    }
+
+    function addNewConsultant() {
+      if (!isSupervisorSession) return;
+      const name = document.getElementById('newConsultantName').value.trim();
+      if (!name) return showToast('Digite o nome do consultor.');
+      const cons = getConsultants();
+      if (cons.some(c => c.toLowerCase() === name.toLowerCase())) return showToast('Este consultor já está cadastrado.');
+      cons.push(name);
+      saveConsultants(cons);
+      document.getElementById('newConsultantName').value = '';
+      renderSupervisor();
+      showToast(`Consultor "${name}" adicionado!`);
+    }
+
+    function editConsultant(oldName) {
+      if (!isSupervisorSession) return;
+      const cons = getConsultants();
+      const raw = prompt(`Novo nome para o consultor "${oldName}":`, oldName);
+      if (!raw) return;
+      const newName = raw.trim();
+      if (!newName || newName === oldName) return;
+      if (cons.some(c => c.toLowerCase() === newName.toLowerCase())) return showToast('Já existe um consultor com este nome.');
+      const idx = cons.indexOf(oldName);
+      if (idx !== -1) cons[idx] = newName;
+      saveConsultants(cons);
+      renderSupervisor();
+      showToast(`Consultor alterado para "${newName}"!`);
+    }
+
+    function removeConsultant(name) {
+      if (!isSupervisorSession) return;
+      if (!confirm(`Confirmar remoção do consultor "${name}"? Os registros antigos continuarão salvos.`)) return;
+      const cons = getConsultants().filter(c => c !== name);
+      saveConsultants(cons);
+      renderSupervisor();
+      showToast(`Consultor "${name}" removido!`);
+    }
+
+    function renderConsultantRanking() {
+      const tbody = document.getElementById('supConsultantRankingBody');
+      if (!tbody) return;
+      if (!activeStoreId) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b; padding:14px;">Selecione uma loja para ver o ranking.</td></tr>';
+        return;
+      }
+      const pf = document.getElementById('rankingPeriodFilter');
+      const period = pf ? pf.value : 'month';
+      const allSaleLogs = getStoreRecord(activeStoreId).logs.filter(l => l.type === 'venda' && Number(l.qty || 0) > 0);
+      const logs = filterLogsByPeriod(allSaleLogs, period);
+      if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b; padding:14px;">Nenhuma venda registrada neste período.</td></tr>';
+        return;
+      }
+      const map = {};
+      let storeTotal = 0;
+      logs.forEach(l => {
+        const key = (l.consultant && l.consultant.trim()) ? l.consultant.trim() : 'Não informado';
+        if (!map[key]) map[key] = { name: key, qty: 0, total: 0 };
+        const q = Number(l.qty || 0);
+        const amt = Number(l.amount || 0);
+        map[key].qty += q;
+        map[key].total += amt;
+        storeTotal += amt;
+      });
+      const ranked = Object.values(map).sort((a, b) => b.total - a.total || b.qty - a.qty);
+      tbody.innerHTML = ranked.map((r, i) => {
+        const avg = r.qty > 0 ? r.total / r.qty : 0;
+        const share = storeTotal > 0 ? ((r.total / storeTotal) * 100).toFixed(1).replace('.', ',') : '0,0';
+        return `<tr>
+          <td><strong>${i + 1}º</strong></td>
+          <td class="text-left"><strong>${r.name}</strong></td>
+          <td><strong>${r.qty}</strong> un.</td>
+          <td style="color:#15803d; font-weight:800;">${formatBRL(r.total)}</td>
+          <td>${formatBRL(avg)}</td>
+          <td><strong>${share}%</strong></td>
+        </tr>`;
+      }).join('');
+    }
+
+    function addNewCategory() {
+      if (!isSupervisorSession) return;
+      const raw = document.getElementById('newCategoryName').value.trim().toUpperCase();
+      if (!raw) return showToast('Digite o nome da nova categoria.');
+      const id = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, '_');
+      if (!id) return showToast('Nome inválido.');
+      const cats = getCategories();
+      if (cats.find(c => c.id === id)) return showToast('Esta categoria já existe.');
+      cats.push({ id, label: raw, items: [] });
+      saveCategories(cats);
+      document.getElementById('newCategoryName').value = '';
+      renderSupervisor();
+      showToast(`Categoria "${raw}" adicionada!`);
+    }
+
+    function removeCategory(catId) {
+      if (!isSupervisorSession) return;
+      const cats = getCategories();
+      if (cats.length <= 1) return showToast('É necessário manter pelo menos uma categoria.');
+      const target = cats.find(c => c.id === catId);
+      if (!target) return;
+      if (!confirm(`Remover a categoria "${target.label}" e seus botões das lojas? Os históricos antigos serão preservados.`)) return;
+      const next = cats.filter(c => c.id !== catId);
+      saveCategories(next);
+      renderSupervisor();
+      showToast(`Categoria "${target.label}" removida!`);
+    }
+
+    function editCategory(catId) {
+      if (!isSupervisorSession) return;
+      const cats = getCategories();
+      const cat = cats.find(c => c.id === catId);
+      if (!cat) return;
+      const raw = prompt(`Novo nome para a categoria "${cat.label}":`, cat.label);
+      if (!raw) return;
+      const newLabel = raw.trim().toUpperCase();
+      if (!newLabel || newLabel === cat.label) return;
+      cat.label = newLabel;
+      saveCategories(cats);
+      renderSupervisor();
+      showToast(`Categoria atualizada para "${newLabel}"!`);
+    }
+
+    function editFrameItem(catId, oldName) {
+      if (!isSupervisorSession) return;
+      const cats = getCategories();
+      const cat = cats.find(c => c.id === catId);
+      if (!cat) return;
+      const raw = prompt(`Renomear armação "${oldName}" em ${cat.label}:`, oldName);
+      if (!raw) return;
+      const newName = raw.trim().toUpperCase();
+      if (!newName || newName === oldName) return;
+      if (cat.items.includes(newName)) return showToast(`"${newName}" já existe em ${cat.label}.`);
+      const idx = cat.items.indexOf(oldName);
+      if (idx !== -1) cat.items[idx] = newName;
+      saveCategories(cats);
+      renderSupervisor();
+      showToast(`Armação alterada de "${oldName}" para "${newName}"!`);
+    }
+
+    function removeFrameItem(catId, itemName) {
+      if (!isSupervisorSession) return;
+      const cats = getCategories();
+      const cat = cats.find(c => c.id === catId);
+      if (!cat) return;
+      if (!confirm(`Confirmar remoção da armação "${itemName}" da categoria ${cat.label}? Os históricos antigos serão preservados.`)) return;
+      cat.items = cat.items.filter(i => i !== itemName);
+      saveCategories(cats);
+      renderSupervisor();
+      showToast(`Armação "${itemName}" removida de ${cat.label}!`);
+    }
+
+    function renderQuickFrameButtons() {
+      const catId = document.getElementById('newItemCat').value;
+      const cats = getCategories();
+      const cat = cats.find(c => c.id === catId);
+      const existing = cat ? cat.items : [];
+      const allKnownFrames = Array.from(new Set([
+        ...QUICK_FRAME_PRESETS,
+        ...cats.flatMap(c => c.items)
+      ]));
+      const box = document.getElementById('quickFrameButtonsList');
+      if (!box) return;
+      box.innerHTML = allKnownFrames.map(preset => {
+        const already = existing.includes(preset);
+        const safePreset = preset.replace(/'/g, "\\'");
+        return `<button type="button" class="tool-btn sm ${already ? '' : 'save'}" ${already ? 'disabled style="opacity:0.55; cursor:default;"' : ''} onclick="addPresetFrameToMenu('${safePreset}')">${already ? '✓ ' : '+ '}${preset}</button>`;
+      }).join('');
+    }
+
+    function addPresetFrameToMenu(presetName) {
+      if (!isSupervisorSession) return;
+      const catId = document.getElementById('newItemCat').value;
+      const cats = getCategories();
+      const cat = cats.find(c => c.id === catId);
+      if (!cat) return;
+      if (cat.items.includes(presetName)) return showToast(`"${presetName}" já está no menu de ${cat.label}.`);
+      if (!confirm(`Confirmar adição da armação "${presetName}" ao menu da categoria ${cat.label}?`)) return;
+      cat.items.push(presetName);
+      saveCategories(cats);
+      renderSupervisor();
+      showToast(`"${presetName}" adicionada ao menu de ${cat.label}!`);
+    }
+
+    function addNewFrameItem() {
+      if (!isSupervisorSession) return;
+      const catId = document.getElementById('newItemCat').value;
+      const name = document.getElementById('newItemName').value.trim().toUpperCase();
+      if (!name) return showToast('Digite o nome da nova armação.');
+      const cats = getCategories();
+      const cat = cats.find(c => c.id === catId);
+      if (!cat) return;
+      if (cat.items.includes(name)) return showToast('Esta armação já existe nesta categoria.');
+      if (!confirm(`Confirmar adição da armação "${name}" ao menu da categoria ${cat.label}?`)) return;
+      cat.items.push(name);
+      saveCategories(cats);
+      document.getElementById('newItemName').value = '';
+      renderSupervisor();
+      showToast(`Armação "${name}" adicionada em ${cat.label}!`);
+    }
+
+    function addNewExitType() {
+      if (!isSupervisorSession) return;
+      const label = document.getElementById('newExitLabel').value.trim();
+      const color = document.getElementById('newExitColor').value || '#0284c7';
+      if (!label) return showToast('Digite o nome da nova opção.');
+      const id = label.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_');
+      if (!id || id === 'entrada') return showToast('Nome inválido.');
+      const types = getExitTypes();
+      if (types.find(t => t.id === id)) return showToast('Esta opção já existe.');
+      types.push({ id, label, color, subtractsGoal: false });
+      saveExitTypes(types);
+      document.getElementById('newExitLabel').value = '';
+      renderSupervisor();
+      showToast(`Opção "${label}" adicionada!`);
+    }
+
+    function renderIntegratedStoresPanel() {
+      const tbody = document.getElementById('supIntegratedStoresBody');
+      const users = getUsers();
+      if (!users.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b; padding:16px;">Nenhuma loja cadastrada ainda.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = users.map(u => {
+        const gs = getGoalSummary(u.phone);
+        const rec = getStoreRecord(u.phone);
+        const { inCount, buyCount, leakCount } = rec.leads;
+        const buyPct = inCount > 0 ? ((buyCount / inCount) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const leakPct = inCount > 0 ? ((leakCount / inCount) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const isCurrent = u.phone === activeStoreId;
+        return `<tr style="${isCurrent ? 'background:#eef2ff;' : ''}">
+          <td class="text-left"><strong>${u.name}</strong>${isCurrent ? ' <span class="badge" style="background:#2563eb;">ATUAL</span>' : ''}</td>
+          <td>${formatPhoneDisplay(u.phone)}</td>
+          <td><strong>${u.pin}</strong></td>
+          <td style="color:#d97706; font-weight:700;">${formatBRL(gs.subGoal)}</td>
+          <td>${formatBRL(gs.goal)}</td>
+          <td style="color:#15803d; font-weight:700;">${formatBRL(gs.used)}</td>
+          <td style="color:${gs.remaining < 0 ? '#b91c1c' : '#0f172a'}; font-weight:700;">${formatBRL(gs.remaining)}</td>
+          <td>${buyPct}% / ${leakPct}%</td>
+          <td>
+            <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap;">
+              <button class="tool-btn dark sm" onclick="selectStoreFromPanel('${u.phone}')">Visualizar</button>
+              <button class="tool-btn warn sm" onclick="openEditStoreModal('${u.phone}')">Editar Dados</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function selectStoreFromPanel(phone) {
+      activeStoreId = phone;
+      updateHeaderLabel();
+      renderSupervisor();
+      showToast(`Visualizando loja: ${getStoreNameById(phone)}`);
+    }
+
+    function populateStoreSelector() {
+      const users = getUsers();
+      const sel = document.getElementById('supStoreSelect');
+      if (!users.length) {
+        sel.innerHTML = '<option value="">Nenhuma loja cadastrada</option>';
+        activeStoreId = null;
+        return;
+      }
+      if (!activeStoreId || !users.find(u => u.phone === activeStoreId)) {
+        activeStoreId = users[0].phone;
+      }
+      sel.innerHTML = users.map(u => `<option value="${u.phone}">${u.name} (${formatPhoneDisplay(u.phone)})</option>`).join('');
+      sel.value = activeStoreId;
+      const sRec = getStoreRecord(activeStoreId);
+      const subEl = document.getElementById('supStoreSubGoalInput');
+      if (subEl) subEl.value = sRec.subGoal || '';
+      document.getElementById('supStoreGoalInput').value = sRec.goal || '';
+    }
+
+    function onSupervisorStoreChange() {
+      activeStoreId = document.getElementById('supStoreSelect').value || null;
+      updateHeaderLabel();
+      renderSupervisor();
+    }
+
+
+    function saveStoreSubGoal() {
+      if (!isSupervisorSession || !activeStoreId) return showToast('Selecione uma loja primeiro.');
+      const val = parseFloat(document.getElementById('supStoreSubGoalInput').value || '0');
+      if (isNaN(val) || val < 0) return showToast('Informe uma SubMeta válida em R$.');
+      updateStoreRecord(activeStoreId, rec => ({ ...rec, subGoal: val }));
+      renderSupervisor();
+      showToast(`SubMeta de ${getStoreNameById(activeStoreId)} atualizada!`);
+    }
+
+    function saveStoreGoal() {
+      if (!isSupervisorSession || !activeStoreId) return showToast('Selecione uma loja primeiro.');
+      const val = parseFloat(document.getElementById('supStoreGoalInput').value || '0');
+      if (isNaN(val) || val < 0) return showToast('Informe uma meta válida em R$.');
+      updateStoreRecord(activeStoreId, rec => ({ ...rec, goal: val }));
+      renderSupervisor();
+      showToast(`Meta mensal de ${getStoreNameById(activeStoreId)} atualizada!`);
+    }
+
+    function switchPeriodTab(p) {
+      currentPeriod = p;
+      document.getElementById('tabPeriodQ1').classList.toggle('active', p === 'q1');
+      document.getElementById('tabPeriodQ2').classList.toggle('active', p === 'q2');
+      document.getElementById('tabPeriodMonth').classList.toggle('active', p === 'month');
+      renderSummaryTable();
+    }
+
+    function renderPurchaseParameterTable() {
+      const tbody = document.getElementById('purchaseParamBody');
+      if (!activeStoreId) {
+        document.getElementById('buyKpiIn').textContent = '+0';
+        document.getElementById('buyKpiOut').textContent = '-0';
+        document.getElementById('buyKpiNet').textContent = '0';
+        document.getElementById('buyKpiAlert20').textContent = '0 itens';
+        document.getElementById('buyKpiTotalBuy').textContent = '0 un.';
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b; padding:16px;">Selecione uma loja para calcular a necessidade de compra.</td></tr>';
+        return;
+      }
+
+      const categories = getCategories();
+      let totalIn = 0;
+      let totalOut = 0;
+      let totalSuggestedBuy = 0;
+      let alert20Count = 0;
+      let html = '';
+
+      categories.forEach(cat => {
+        html += `<tr class="cat-row"><td colspan="7">${cat.label}</td></tr>`;
+        cat.items.forEach(item => {
+          const st = getItemStats(activeStoreId, cat.id, item, 'month');
+          const entr = st.totalEntradaAll;
+          const said = st.totalExitsAll;
+          const net = entr - said;
+          const suggestedBuy = net < 0 ? Math.abs(net) : 0;
+          const hit20 = st.current <= 20;
+
+          totalIn += entr;
+          totalOut += said;
+          totalSuggestedBuy += suggestedBuy;
+          if (hit20) alert20Count += 1;
+
+          let statusHtml = '';
+          if (hit20 && suggestedBuy > 0) {
+            statusHtml = `<span class="badge-buy">ALERTA ≤20 UN. • COMPRAR +${suggestedBuy}</span>`;
+          } else if (hit20) {
+            statusHtml = `<span class="badge-buy">ALERTA: ESTOQUE ≤20 UN. (${st.current})</span>`;
+          } else if (suggestedBuy > 0) {
+            statusHtml = `<span class="badge-buy">COMPRAR +${suggestedBuy}</span>`;
+          } else {
+            statusHtml = `<span class="badge-ok">NORMAL (>20 UN. & EQUILIBRADO)</span>`;
+          }
+
+          html += `<tr style="${hit20 ? 'background:#fff7ed;' : ''}">
+            <td class="text-left"><strong>${item}</strong></td>
+            <td style="color:#0d9488; font-weight:700;">+${entr}</td>
+            <td style="color:#dc2626; font-weight:700;">-${said}</td>
+            <td style="font-weight:800; color:${net < 0 ? '#b91c1c' : '#15803d'};">${net >= 0 ? '+' : ''}${net}</td>
+            <td class="c-atual ${hit20 ? 'neg' : ''}">${st.current}</td>
+            <td style="font-weight:800; color:${suggestedBuy > 0 ? '#b91c1c' : '#64748b'};">${suggestedBuy > 0 ? suggestedBuy + ' un.' : '0'}</td>
+            <td>${statusHtml}</td>
+          </tr>`;
+        });
+      });
+
+      const netTotal = totalIn - totalOut;
+      document.getElementById('buyKpiIn').textContent = `+${totalIn}`;
+      document.getElementById('buyKpiOut').textContent = `-${totalOut}`;
+      const netEl = document.getElementById('buyKpiNet');
+      netEl.textContent = `${netTotal >= 0 ? '+' : ''}${netTotal}`;
+      netEl.className = 'kpi-val ' + (netTotal < 0 ? 'red' : 'green');
+      const totalCatalogItems = categories.reduce((acc, c) => acc + c.items.length, 0);
+      const repPct = totalOut > 0 ? ((totalSuggestedBuy / totalOut) * 100).toFixed(1).replace('.', ',') : '0,0';
+      const deficitItemsCount = categories.reduce((acc, c) => acc + c.items.filter(item => {
+        const st = getItemStats(activeStoreId, c.id, item, 'month');
+        return (st.totalEntradaAll - st.totalExitsAll) < 0;
+      }).length, 0);
+      const deficitPct = totalCatalogItems > 0 ? ((deficitItemsCount / totalCatalogItems) * 100).toFixed(1).replace('.', ',') : '0,0';
+      document.getElementById('buyKpiAlert20').textContent = `${alert20Count} ${alert20Count === 1 ? 'item' : 'itens'}`;
+      document.getElementById('buyKpiTotalBuy').textContent = `${totalSuggestedBuy} un.`;
+      const repEl = document.getElementById('buyKpiRepPct');
+      if (repEl) repEl.textContent = `${repPct}% do giro • ${deficitPct}% itens c/ déficit`;
+      tbody.innerHTML = html;
+    }
+
+    function renderSummaryTable() {
+      const headingMap = {
+        q1: 'Relatório — 1ª Quinzena (Dia 1 a 15)',
+        q2: 'Relatório — 2ª Quinzena (Dia 16 a 31)',
+        month: 'Balanço Total do Mês (Todos os Dias — 1 a 31)'
+      };
+      document.getElementById('periodReportHeading').textContent = headingMap[currentPeriod] || headingMap.month;
+
+      const categories = getCategories();
+      const exitTypes = getExitTypes();
+      const totalCols = 4 + exitTypes.length;
+
+      document.getElementById('summaryTableHead').innerHTML = `<tr>
+        <th class="text-left">Armação</th>
+        <th>Inicial</th>
+        <th style="background:${ENTRADA_TYPE.color};">Adição (+)</th>
+        ${exitTypes.map(et => `<th style="background:${et.color};">${et.label}</th>`).join('')}
+        <th>Total Saídas</th>
+        <th>Em Loja</th>
+      </tr>`;
+
+      const tbody = document.getElementById('summaryTableBody');
+      if (!activeStoreId) {
+        tbody.innerHTML = `<tr><td colspan="${totalCols}" style="color:#64748b; padding:18px;">Selecione ou cadastre uma loja para visualizar os dados.</td></tr>`;
+        return;
+      }
+
+      const totals = { initial: 0, entrada: 0, totalExits: 0, current: 0 };
+      exitTypes.forEach(et => totals[et.id] = 0);
+      let html = '';
+
+      categories.forEach(cat => {
+        html += `<tr class="cat-row"><td colspan="${totalCols}">${cat.label}</td></tr>`;
+        cat.items.forEach(item => {
+          const st = getItemStats(activeStoreId, cat.id, item, currentPeriod);
+          totals.initial += st.initial;
+          totals.entrada += st.entrada;
+          totals.totalExits += st.totalExits;
+          totals.current += st.current;
+          exitTypes.forEach(et => totals[et.id] += (st.exits[et.id] || 0));
+
+          html += `<tr>
+            <td class="text-left"><strong>${item}</strong></td>
+            <td>
+              <span>${st.initial}</span>
+              <button class="tool-btn sm warn no-print" style="padding:1px 5px; font-size:0.68rem; margin-left:4px;" title="Editar estoque inicial deste item" onclick="editInitialStockFromSup('${cat.id}', '${item.replace(/'/g, "\'")}')">✎</button>
+            </td>
+            <td style="background:${hexToLightBg(ENTRADA_TYPE.color)}; color:${ENTRADA_TYPE.color}; font-weight:700;">+${st.entrada}</td>
+            ${exitTypes.map(et => `<td style="background:${hexToLightBg(et.color)}; color:${et.color}; font-weight:700;">${st.exits[et.id] || 0}</td>`).join('')}
+            <td><strong>${st.totalExits}</strong></td>
+            <td class="c-atual ${st.current < 0 ? 'neg' : ''}">${st.current}</td>
+          </tr>`;
+        });
+      });
+
+      html += `<tr class="total-row">
+        <td class="text-left">TOTAL (${currentPeriod === 'month' ? 'MÊS COMPLETO' : currentPeriod.toUpperCase()})</td>
+        <td>${totals.initial}</td>
+        <td style="background:${hexToLightBg(ENTRADA_TYPE.color)}; color:${ENTRADA_TYPE.color}; font-weight:700;">+${totals.entrada}</td>
+        ${exitTypes.map(et => `<td style="background:${hexToLightBg(et.color)}; color:${et.color}; font-weight:700;">${totals[et.id]}</td>`).join('')}
+        <td>${totals.totalExits}</td>
+        <td class="c-atual ${totals.current < 0 ? 'neg' : ''}">${totals.current}</td>
+      </tr>`;
+
+      tbody.innerHTML = html;
+    }
+
+    function renderSupervisor() {
+      renderClosingBanners();
+      populateStoreSelector();
+      renderIntegratedStoresPanel();
+
+      const storeName = activeStoreId ? getStoreNameById(activeStoreId) : 'Nenhuma loja';
+      document.getElementById('supStoreSummaryTitle').textContent = `Resumo Individual — ${storeName}`;
+
+      if (activeStoreId) {
+        const gs = getGoalSummary(activeStoreId);
+        const rec = getStoreRecord(activeStoreId);
+        const { inCount, buyCount, leakCount } = rec.leads;
+        const buyPct = inCount > 0 ? ((buyCount / inCount) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const leakPct = inCount > 0 ? ((leakCount / inCount) * 100).toFixed(1).replace('.', ',') : '0,0';
+
+        const supSubEl = document.getElementById('supKpiSubGoal');
+        if (supSubEl) supSubEl.textContent = formatBRL(gs.subGoal);
+        const supSubPctEl = document.getElementById('supKpiSubGoalPct');
+        if (supSubPctEl) supSubPctEl.textContent = gs.subGoal > 0 ? `${gs.subPct.toFixed(1).replace('.', ',')}% atingido` : 'Não definida';
+
+        const supSubBar = document.getElementById('supSubGoalProgress');
+        if (supSubBar) {
+          supSubBar.style.width = Math.min(100, Math.max(0, gs.subPct)).toFixed(1) + '%';
+          supSubBar.style.background = getProgressColor(gs.subPct);
+        }
+        const supGBar = document.getElementById('supGoalProgress');
+        if (supGBar) {
+          supGBar.style.width = Math.min(100, Math.max(0, gs.goalPct)).toFixed(1) + '%';
+          supGBar.style.background = getProgressColor(gs.goalPct);
+        }
+
+        document.getElementById('supKpiGoal').textContent = formatBRL(gs.goal);
+        document.getElementById('supKpiUsed').textContent = formatBRL(gs.used);
+        const remEl = document.getElementById('supKpiRem');
+        remEl.textContent = formatBRL(gs.remaining);
+        remEl.className = 'kpi-val ' + (gs.remaining < 0 ? 'red' : 'green');
+        document.getElementById('supKpiConv').textContent = `${buyPct}% / ${leakPct}%`;
+        document.getElementById('supKpiLeadsDetail').textContent = `${inCount} leads • ${buyCount} comp • ${leakCount} vaz`;
+
+        const goalPct = gs.goal > 0 ? ((gs.used / gs.goal) * 100).toFixed(1).replace('.', ',') : '0,0';
+        document.getElementById('supKpiGoalPct').textContent = goalPct + '%';
+
+        const saleLogs = rec.logs.filter(l => l.type === 'venda' && Number(l.qty || 0) > 0);
+        const totalSalesQty = saleLogs.reduce((a, l) => a + Number(l.qty || 0), 0);
+        const totalSalesVal = saleLogs.reduce((a, l) => a + Number(l.amount || 0), 0);
+        const avgTicket = totalSalesQty > 0 ? totalSalesVal / totalSalesQty : 0;
+        document.getElementById('supKpiAvgTicket').textContent = formatBRL(avgTicket);
+        document.getElementById('supKpiSalesQty').textContent = `${totalSalesQty} óculos vendidos`;
+
+        const cats = getCategories();
+        let tItems = 0, alertItems = 0, tOut = 0, tSupply = 0;
+        cats.forEach(c => c.items.forEach(it => {
+          const st = getItemStats(activeStoreId, c.id, it, 'month');
+          tItems += 1;
+          if (st.current <= 20) alertItems += 1;
+          tOut += st.totalExitsAll;
+          tSupply += (st.initial + st.totalEntradaAll);
+        }));
+        const giroPct = tSupply > 0 ? ((tOut / tSupply) * 100).toFixed(1).replace('.', ',') : '0,0';
+        const alertPct = tItems > 0 ? ((alertItems / tItems) * 100).toFixed(1).replace('.', ',') : '0,0';
+        document.getElementById('supKpiStockPct').textContent = `${giroPct}% / ${alertPct}%`;
+        document.getElementById('supKpiStockPctSub').textContent = `Giro • ${alertItems}/${tItems} itens ≤ 20 un.`;
+      } else {
+        document.getElementById('supKpiGoal').textContent = formatBRL(0);
+        document.getElementById('supKpiUsed').textContent = formatBRL(0);
+        document.getElementById('supKpiRem').textContent = formatBRL(0);
+        document.getElementById('supKpiGoalPct').textContent = '0,0%';
+        document.getElementById('supKpiAvgTicket').textContent = formatBRL(0);
+        document.getElementById('supKpiSalesQty').textContent = '0 óculos vendidos';
+        document.getElementById('supKpiConv').textContent = '0,0% / 0,0%';
+        document.getElementById('supKpiLeadsDetail').textContent = '0 leads';
+        document.getElementById('supKpiStockPct').textContent = '0,0% / 0,0%';
+      }
+
+      renderConsultantRanking();
+      renderSummaryTable();
+      renderPurchaseParameterTable();
+      renderConfigSection();
+      renderHistoryTable('supHistoryBody', activeStoreId, 500, true);
+      renderAuditTable();
+    }
+
+    function editExitType(typeId) {
+      if (!isSupervisorSession) return;
+      const types = getExitTypes();
+      const target = types.find(t => t.id === typeId);
+      if (!target) return;
+      const newLabel = prompt(`Novo nome para a opção "${target.label}":`, target.label);
+      if (!newLabel) return;
+      const cleanLabel = newLabel.trim();
+      if (!cleanLabel) return;
+      target.label = cleanLabel;
+      const newColor = prompt(`Nova cor hexadecimal para "${cleanLabel}" (ex: #2563eb):`, target.color);
+      if (newColor && /^#[0-9a-fA-F]{6}$/.test(newColor.trim())) {
+        target.color = newColor.trim();
+      }
+      saveExitTypes(types);
+      renderSupervisor();
+      showToast(`Opção "${cleanLabel}" atualizada!`);
+    }
+
+    function removeExitType(typeId) {
+      if (!isSupervisorSession) return;
+      const types = getExitTypes();
+      if (types.length <= 1) return showToast('É necessário manter pelo menos uma opção de saída.');
+      const target = types.find(t => t.id === typeId);
+      if (!target) return;
+      if (!confirm(`Confirmar remoção da opção "${target.label}"? Os históricos antigos continuarão preservados.`)) return;
+      saveExitTypes(types.filter(t => t.id !== typeId));
+      renderSupervisor();
+      showToast(`Opção "${target.label}" removida!`);
+    }
+
+    function editInitialStockFromSup(catId, itemName) {
+      if (!isSupervisorSession || !activeStoreId) return;
+      const st = getItemStats(activeStoreId, catId, itemName, 'month');
+      const raw = prompt(`Novo Estoque Inicial para "${itemName}" (${catId}):`, st.initial);
+      if (raw === null) return;
+      const val = parseInt(raw, 10);
+      if (isNaN(val) || val < 0) return showToast('Informe um número válido (0 ou maior).');
+      updateStoreRecord(activeStoreId, rec => {
+        const nextInitial = { ...(rec.initialStock || {}) };
+        nextInitial[itemKey(catId, itemName)] = val;
+        return { ...rec, initialStock: nextInitial };
+      });
+      const audits = getAuditLogs();
+      audits.unshift({
+        id: Date.now(),
+        editedAt: new Date().toLocaleString('pt-BR'),
+        storeName: getStoreNameById(activeStoreId),
+        originalTimestamp: 'Edição de Estoque Inicial',
+        originalUser: 'Supervisão',
+        before: `${catId}/${itemName}: ${st.initial}`,
+        after: `${catId}/${itemName}: ${val}`,
+        reason: 'Alteração direta de estoque inicial pela supervisão'
+      });
+      saveAuditLogs(audits);
+      renderSupervisor();
+      showToast(`Estoque inicial de "${itemName}" atualizado para ${val}!`);
+    }
+
+    function printSection(cardId, sectionLabel) {
+      const storeName = activeStoreId ? getStoreNameById(activeStoreId) : 'Geral';
+      document.getElementById('printTitle').textContent = `${sectionLabel} — ${storeName}`;
+      document.getElementById('printTimestamp').textContent = 'Gerado em: ' + new Date().toLocaleString('pt-BR');
+      const card = document.getElementById(cardId);
+      if (!card) return window.print();
+      document.body.classList.add('print-section-only');
+      card.classList.add('print-target');
+      const cleanup = () => {
+        document.body.classList.remove('print-section-only');
+        card.classList.remove('print-target');
+        window.removeEventListener('afterprint', cleanup);
+      };
+      window.addEventListener('afterprint', cleanup);
+      window.print();
+      setTimeout(cleanup, 1000);
+    }
+
+    function printExecutivePDF() {
+      printSection('cardSupSummary', 'PDF Executivo Consolidado (1 pág.)');
+    }
+
+    function exportPDF() {
+      const storeName = activeStoreId ? getStoreNameById(activeStoreId) : 'Geral';
+      document.getElementById('printTitle').textContent = `Relatório — ${storeName} (${document.getElementById('periodReportHeading').textContent})`;
+      document.getElementById('printTimestamp').textContent = 'Gerado em: ' + new Date().toLocaleString('pt-BR');
+      window.print();
+    }
+
+    function exportExcel() {
+      const tableHtml = document.getElementById('summaryTable').outerHTML;
+      const xls = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="utf-8" /></head><body>${tableHtml}</body></html>`;
+      downloadBlob(new Blob([xls], { type: 'application/vnd.ms-excel' }), `estoque-${currentPeriod}.xls`);
+    }
+
+    function exportCSV() {
+      if (!activeStoreId) return showToast('Selecione uma loja.');
+      const exitTypes = getExitTypes();
+      let csv = ['Periodo', 'Categoria', 'Armacao', 'Inicial', 'Adicao', ...exitTypes.map(e => e.label), 'Total Saidas', 'Em Loja'].join(';') + '\n';
+      getCategories().forEach(cat => {
+        cat.items.forEach(item => {
+          const st = getItemStats(activeStoreId, cat.id, item, currentPeriod);
+          csv += [currentPeriod, cat.label, item, st.initial, st.entrada, ...exitTypes.map(e => st.exits[e.id] || 0), st.totalExits, st.current].join(';') + '\n';
+        });
+      });
+      downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }), `estoque-${currentPeriod}.csv`);
+    }
+
+    function exportBackup() {
+      const data = {
+        users: getUsers(),
+        storeData: getAllStoreData(),
+        categories: getCategories(),
+        exitTypes: getExitTypes(),
+        consultants: getConsultants(),
+        auditLogs: getAuditLogs(),
+        exportedAt: new Date().toISOString()
+      };
+      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'backup-estoque-otica-v6.json');
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.users)) saveUsers(data.users);
+          if (data.storeData && typeof data.storeData === 'object') saveAllStoreData(data.storeData);
+          if (Array.isArray(data.categories)) saveCategories(data.categories);
+          if (Array.isArray(data.exitTypes)) saveExitTypes(data.exitTypes);
+          if (Array.isArray(data.consultants)) saveConsultants(data.consultants);
+          if (Array.isArray(data.auditLogs)) saveAuditLogs(data.auditLogs);
+          renderSupervisor();
+          showToast('Backup restaurado com sucesso!');
+        } catch {
+          showToast('Arquivo de backup inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function sendEmail() {
+      if (!activeStoreId) return showToast('Selecione uma loja.');
+      let email = localStorage.getItem(STORAGE_KEYS.supEmail) || '';
+      email = prompt('Informe o e-mail da Supervisão:', email);
+      if (!email) return;
+      localStorage.setItem(STORAGE_KEYS.supEmail, email);
+      const storeName = getStoreNameById(activeStoreId);
+      const gs = getGoalSummary(activeStoreId);
+      const exitTypes = getExitTypes();
+      let body = `${storeName} — ${document.getElementById('periodReportHeading').textContent} (${new Date().toLocaleString('pt-BR')})\n`;
+      body += `Meta: ${formatBRL(gs.goal)} | Abatido: ${formatBRL(gs.used)} | Saldo: ${formatBRL(gs.remaining)}\n\n`;
+      getCategories().forEach(cat => {
+        body += `=== ${cat.label} ===\n`;
+        cat.items.forEach(item => {
+          const st = getItemStats(activeStoreId, cat.id, item, currentPeriod);
+          const exitsTxt = exitTypes.map(e => `${e.label}:${st.exits[e.id] || 0}`).join(' ');
+          body += `${item}: Inic ${st.initial} | +${st.entrada} | Saídas ${st.totalExits} (${exitsTxt}) | Em Loja: ${st.current}\n`;
+        });
+        body += '\n';
+      });
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Relatório de Estoque e Metas — ' + storeName)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function changeSupervisorPin() {
+      const newPin = prompt('Digite a nova senha de 4 dígitos para a Supervisão:');
+      if (!newPin || !/^\d{4}$/.test(newPin)) return showToast('A senha deve ter exatamente 4 dígitos.');
+      localStorage.setItem(STORAGE_KEYS.supPin, newPin);
+      showToast('Senha da supervisão atualizada!');
+    }
+
+    function saveChangesManual() {
+      saveUsers(getUsers());
+      saveAllStoreData(getAllStoreData());
+      saveCategories(getCategories());
+      saveExitTypes(getExitTypes());
+      saveConsultants(getConsultants());
+      saveAuditLogs(getAuditLogs());
+      if (isSupervisorSession) renderSupervisor();
+      else if (activeStoreId) renderManager();
+      showToast('Todas as alterações foram salvas com sucesso!');
+    }
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = carregarSessaoVolkym();
+      if (saved && saved.user) {
+        isSupervisorSession = !!saved.isSupervisorSession;
+        activeStoreId = saved.activeStoreId || null;
+        loginSuccess(saved.user);
+        if (isSupervisorSession) {
+          puxarDadosSupervisaoRemoto(true);
+        }
+      }
+    });
+  </script>
+</body>
+</html>
