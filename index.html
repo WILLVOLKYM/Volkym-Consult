@@ -335,6 +335,28 @@
       }
       .sup-toggle-btn { display: none !important; }
     }
+
+    /* Reserva 10-day countdown badges & cart */
+    .badge-res-ok { background: #dcfce7; color: #166534; border: 1px solid #4ade80; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+    .badge-res-warn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 700; white-space: nowrap; }
+    .badge-res-exp { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; padding: 2px 7px; border-radius: 999px; font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+    .sale-cart-box {
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: #f8fafc; margin-bottom: 12px;
+    }
+    .sale-cart-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 6px 0; border-bottom: 1px dashed #cbd5e1; font-size: 0.82rem;
+    }
+    .sale-cart-item:last-child { border-bottom: none; }
+    .sale-cart-total {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 8px; padding-top: 8px; border-top: 2px solid #cbd5e1; font-weight: 800; font-size: 0.92rem; color: var(--primary);
+    }
+    .btn-sell-res {
+      background: #16a34a; color: #fff; border: none; border-radius: 6px;
+      padding: 4px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .btn-sell-res:hover { opacity: 0.9; }
   </style>
 </head>
 <body>
@@ -458,6 +480,33 @@
     <!-- Aba Movimentações -->
     <div id="mgrMovPane">
       <div id="categoriesContainer"></div>
+
+      <!-- Controle de Reservas Ativas (Prazo de 10 dias) -->
+      <div class="card" id="mgrReservasCard">
+        <div class="card-title">
+          <span>Reservas Ativas — Controle de Prazo (10 dias)</span>
+          <span id="mgrReservasBadge" style="font-size:0.78rem; color:var(--muted);">0 ativas</span>
+        </div>
+        <p style="font-size:0.8rem; color:var(--muted); margin-bottom:10px;">
+          Cada armação reservada possui prazo de <strong>10 dias</strong>. Ao clicar em <strong>Devolver ao Estoque</strong>, ela retorna automaticamente para o saldo da sua categoria respectiva.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data da Reserva</th>
+                <th>Categoria</th>
+                <th>Armação</th>
+                <th>Qtd</th>
+                <th>Prazo (10 dias)</th>
+                <th>Obs</th>
+                <th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="mgrReservasBody"></tbody>
+          </table>
+        </div>
+      </div>
 
       <div class="card">
         <div class="card-title">
@@ -989,7 +1038,40 @@
     <div class="modal">
       <h3 id="modalTitle">Confirmar Movimentação</h3>
       <p class="sub" id="modalSub"></p>
-      <div class="form-group">
+      <div id="modalMultiSaleSection" class="hidden">
+        <div class="sale-cart-box">
+          <div style="font-size:0.78rem; font-weight:700; color:var(--primary); margin-bottom:6px;">
+            Armações incluídas nesta venda (valor individual + total):
+          </div>
+          <div id="modalSaleCartList"></div>
+          <div class="sale-cart-total">
+            <span id="modalSaleCartQtyTotal">Total de armações: 0</span>
+            <span id="modalSaleCartValTotal">Total: R$ 0,00</span>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px; margin-bottom:8px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Adicionar outra armação</label>
+            <select id="modalAddCat" onchange="populateModalAddItems()"></select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Modelo</label>
+            <select id="modalAddItem"></select>
+          </div>
+        </div>
+        <div style="display:grid; grid-template-columns: 76px 1fr auto; gap:8px; align-items:end; margin-bottom:12px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Qtd</label>
+            <input type="number" id="modalAddQty" min="1" value="1" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Valor unitário (R$)</label>
+            <input type="number" id="modalAddPrice" min="0" step="0.01" placeholder="Ex: 250.00" />
+          </div>
+          <button type="button" class="tool-btn save" style="height:40px;" onclick="addItemToSaleCart()">+ Incluir</button>
+        </div>
+      </div>
+      <div class="form-group" id="modalQtyGroup">
         <label>Quantidade</label>
         <input type="number" id="modalQty" min="1" value="1" />
       </div>
@@ -1276,6 +1358,155 @@
     let pendingAction = null;
     let editingLogId = null;
     let editingStoreOriginalPhone = null;
+    let saleCart = [];
+    const RESERVA_PRAZO_DIAS = 10;
+
+    function getReservaDeadlineInfo(log) {
+      const createdMs = Number(log.createdAt || log.id || Date.now());
+      const nowMs = Date.now();
+      const diffDays = Math.floor((nowMs - createdMs) / (1000 * 60 * 60 * 24));
+      const remaining = RESERVA_PRAZO_DIAS - diffDays;
+      if (remaining < 0) {
+        return { remaining, diffDays, cls: 'badge-res-exp', text: `Expirada há ${Math.abs(remaining)}d` };
+      } else if (remaining <= 2) {
+        return { remaining, diffDays, cls: 'badge-res-warn', text: `Vence em ${remaining}d (${diffDays}/${RESERVA_PRAZO_DIAS}d)` };
+      }
+      return { remaining, diffDays, cls: 'badge-res-ok', text: `Restam ${remaining}d (${diffDays}/${RESERVA_PRAZO_DIAS}d)` };
+    }
+
+    function populateModalAddItems() {
+      const catSel = document.getElementById('modalAddCat');
+      const itemSel = document.getElementById('modalAddItem');
+      if (!catSel || !itemSel) return;
+      const cat = getCategories().find(c => c.id === catSel.value);
+      itemSel.innerHTML = (cat ? cat.items : []).map(i => `<option value="${i}">${i}</option>`).join('');
+    }
+
+    function renderSaleCart() {
+      const listEl = document.getElementById('modalSaleCartList');
+      const qtyEl = document.getElementById('modalSaleCartQtyTotal');
+      const valEl = document.getElementById('modalSaleCartValTotal');
+      if (!listEl) return;
+      if (!saleCart.length) {
+        listEl.innerHTML = '<div style="font-size:0.78rem; color:#64748b;">Nenhuma armação adicionada ainda.</div>';
+        qtyEl.textContent = 'Total de armações: 0';
+        valEl.textContent = 'Total: R$ 0,00';
+        return;
+      }
+      let totalQty = 0;
+      let totalVal = 0;
+      listEl.innerHTML = saleCart.map((c, idx) => {
+        const sub = Number(c.qty) * Number(c.unitPrice);
+        totalQty += Number(c.qty);
+        totalVal += sub;
+        return `<div class="sale-cart-item">
+          <span><strong>${c.category}</strong> — ${c.item} (${c.qty}x ${formatBRL(c.unitPrice)})</span>
+          <span style="display:flex; align-items:center; gap:6px;">
+            <strong style="color:#15803d;">${formatBRL(sub)}</strong>
+            ${saleCart.length > 1 || idx > 0 ? `<button type="button" class="tool-btn danger sm" style="padding:2px 6px;" onclick="removeSaleCartItem(${idx})">×</button>` : ''}
+          </span>
+        </div>`;
+      }).join('');
+      qtyEl.textContent = `Total de armações: ${totalQty}`;
+      valEl.textContent = `Total: ${formatBRL(totalVal)}`;
+      const valInput = document.getElementById('modalValue');
+      if (valInput) valInput.value = totalVal.toFixed(2);
+    }
+
+    function removeSaleCartItem(idx) {
+      saleCart.splice(idx, 1);
+      renderSaleCart();
+    }
+
+    function addItemToSaleCart() {
+      const cat = document.getElementById('modalAddCat').value;
+      const item = document.getElementById('modalAddItem').value;
+      const qty = parseInt(document.getElementById('modalAddQty').value, 10) || 1;
+      const price = parseFloat(document.getElementById('modalAddPrice').value || '0');
+      if (!cat || !item) return showToast('Selecione a categoria e o modelo.');
+      if (qty < 1) return showToast('Quantidade inválida.');
+      if (isNaN(price) || price < 0) return showToast('Informe um valor unitário válido.');
+      saleCart.push({ category: cat, item, qty, unitPrice: price });
+      document.getElementById('modalAddQty').value = 1;
+      document.getElementById('modalAddPrice').value = '';
+      renderSaleCart();
+    }
+
+    function renderActiveReservasCard() {
+      const tbody = document.getElementById('mgrReservasBody');
+      const badge = document.getElementById('mgrReservasBadge');
+      if (!tbody || !activeStoreId) return;
+      const rec = getStoreRecord(activeStoreId);
+      const active = rec.logs.filter(l => l.type === 'reserva' && !l.returned && !l.convertedToSale);
+      if (badge) badge.textContent = `${active.length} ${active.length === 1 ? 'ativa' : 'ativas'}`;
+      if (!active.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b; padding:14px;">Nenhuma armação em reserva no momento.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = active.map(l => {
+        const info = getReservaDeadlineInfo(l);
+        return `<tr>
+          <td>${l.timestamp}</td>
+          <td>${l.category}</td>
+          <td><strong>${l.item}</strong></td>
+          <td><strong>${l.qty}</strong></td>
+          <td><span class="${info.cls}">${info.text}</span></td>
+          <td class="text-left">${l.obs || '-'}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn-sell-res" onclick="sellFromReserva(${l.id})">Vender</button>
+            <button type="button" class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(${l.id})">↩ Devolver ao Estoque</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function sellFromReserva(logId) {
+      if (!activeStoreId) return;
+      const rec = getStoreRecord(activeStoreId);
+      const target = rec.logs.find(l => l.id === logId);
+      if (!target || target.type !== 'reserva' || target.returned || target.convertedToSale) return;
+      const rawPrice = prompt(`Registrar VENDA a partir da reserva:\n${target.category} — ${target.item} (${target.qty} un.)\n\nInforme o valor total da venda (R$):`, '');
+      if (rawPrice === null) return;
+      const amount = parseFloat(rawPrice.replace(',', '.'));
+      if (isNaN(amount) || amount < 0) return showToast('Informe um valor válido em R$.');
+      const now = new Date();
+      const dateStr = now.toLocaleString('pt-BR');
+      const quinzena = getQuinzenaFromDate(now);
+      const actor = isSupervisorSession ? 'Supervisão (venda reserva)' : (currentUser ? currentUser.name : 'Gestor');
+      updateStoreRecord(activeStoreId, r => {
+        const updatedLogs = r.logs.map(l => l.id === logId ? { ...l, convertedToSale: true, soldAt: dateStr } : l);
+        const saleLog = {
+          id: Date.now(),
+          createdAt: Date.now(),
+          timestamp: dateStr,
+          quinzena,
+          category: target.category,
+          item: target.item,
+          type: 'venda',
+          typeLabel: 'Venda (da Reserva)',
+          qty: Number(target.qty || 1),
+          amount,
+          consultant: '',
+          obs: `Convertida da reserva de ${target.timestamp}`,
+          user: actor
+        };
+        let nextLeads = { ...r.leads, history: [...(r.leads.history || [])] };
+        nextLeads.buyCount = Number(nextLeads.buyCount || 0) + Number(target.qty || 1);
+        nextLeads.inCount = Math.max(Number(nextLeads.inCount || 0) + Number(target.qty || 1), nextLeads.buyCount + Number(nextLeads.leakCount || 0));
+        nextLeads.history.unshift({
+          id: Date.now() + 1,
+          timestamp: dateStr,
+          kind: 'buy',
+          label: 'Entrou e Comprou (Auto)',
+          qty: Number(target.qty || 1),
+          obs: `Conversão da reserva — ${target.category} ${target.item}`
+        });
+        return { ...r, logs: [saleLog, ...updatedLogs], leads: nextLeads };
+      });
+      renderManager();
+      showToast('Reserva convertida em venda com sucesso!');
+    }
+
 
     function itemKey(catId, item) { return `${catId}::${item}`; }
 
@@ -1824,6 +2055,7 @@
         </div>`;
       }).join('');
 
+      renderActiveReservasCard();
       renderHistoryTable('managerHistoryBody', activeStoreId, 30, false);
       renderConversionInManager();
     }
@@ -1891,13 +2123,28 @@
       document.getElementById('modalValueGroup').classList.toggle('hidden', !needsValue);
       const consGroup = document.getElementById('modalConsultantGroup');
       const consSel = document.getElementById('modalConsultant');
+      const multiSection = document.getElementById('modalMultiSaleSection');
+      const qtyGroup = document.getElementById('modalQtyGroup');
       if (isSale) {
         const consList = getConsultants();
         consSel.innerHTML = `<option value="">-- Selecione o consultor --</option>` + consList.map(c => `<option value="${c}">${c}</option>`).join('');
         consGroup.classList.remove('hidden');
+        saleCart = [{ category: catId, item, qty: 1, unitPrice: 0 }];
+        const addCatSel = document.getElementById('modalAddCat');
+        if (addCatSel) {
+          addCatSel.innerHTML = getCategories().map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+          addCatSel.value = catId;
+          populateModalAddItems();
+        }
+        if (multiSection) multiSection.classList.remove('hidden');
+        if (qtyGroup) qtyGroup.classList.remove('hidden');
+        renderSaleCart();
       } else {
         consSel.innerHTML = '';
         consGroup.classList.add('hidden');
+        saleCart = [];
+        if (multiSection) multiSection.classList.add('hidden');
+        if (qtyGroup) qtyGroup.classList.remove('hidden');
       }
       document.getElementById('modalConfirmBtn').textContent = typeId === 'entrada' ? 'Confirmar Adição' : 'Confirmar Registro';
       document.getElementById('modalConfirmBtn').style.background = typeObj.color;
@@ -1929,34 +2176,76 @@
       const actionType = pendingAction.type;
 
       updateStoreRecord(activeStoreId, rec => {
-        const newLog = {
-          id: Date.now(),
-          timestamp: dateStr,
-          quinzena,
-          category: pendingAction.category,
-          item: pendingAction.item,
-          type: actionType,
-          typeLabel: pendingAction.typeLabel,
-          qty,
-          amount,
-          consultant,
-          obs,
-          user: actor
-        };
+        const addedLogs = [];
         let nextLeads = { ...rec.leads, history: [...(rec.leads.history || [])] };
-        if (actionType === 'venda') {
-          nextLeads.buyCount = Number(nextLeads.buyCount || 0) + qty;
-          nextLeads.inCount = Math.max(Number(nextLeads.inCount || 0) + qty, nextLeads.buyCount + Number(nextLeads.leakCount || 0));
+
+        if (actionType === 'venda' && saleCart.length > 1) {
+          const saleGroupId = 'VND-' + Date.now();
+          let totalSaleQty = 0;
+          let totalSaleVal = 0;
+          saleCart.forEach((ci, idx) => {
+            const sub = Number(ci.qty) * Number(ci.unitPrice);
+            totalSaleQty += Number(ci.qty);
+            totalSaleVal += sub;
+            addedLogs.push({
+              id: Date.now() + idx,
+              createdAt: Date.now(),
+              saleGroupId,
+              timestamp: dateStr,
+              quinzena,
+              category: ci.category,
+              item: ci.item,
+              type: 'venda',
+              typeLabel: 'Venda',
+              qty: Number(ci.qty),
+              amount: sub,
+              unitPrice: Number(ci.unitPrice),
+              consultant,
+              obs: `${obs ? obs + ' | ' : ''}Venda conjunta (${saleCart.length} itens • Total: ${formatBRL(amount || totalSaleVal)})`,
+              user: actor
+            });
+          });
+          nextLeads.buyCount = Number(nextLeads.buyCount || 0) + totalSaleQty;
+          nextLeads.inCount = Math.max(Number(nextLeads.inCount || 0) + totalSaleQty, nextLeads.buyCount + Number(nextLeads.leakCount || 0));
           nextLeads.history.unshift({
-            id: Date.now() + 1,
+            id: Date.now() + 99,
             timestamp: dateStr,
             kind: 'buy',
             label: 'Entrou e Comprou (Auto)',
-            qty,
-            obs: `Conversão automática — ${pendingAction.category} ${pendingAction.item}${consultant ? ' • ' + consultant : ''}`
+            qty: totalSaleQty,
+            obs: `Conversão automática — ${saleCart.length} armações (${formatBRL(totalSaleVal)})${consultant ? ' • ' + consultant : ''}`
           });
+        } else {
+          const newLog = {
+            id: Date.now(),
+            createdAt: Date.now(),
+            timestamp: dateStr,
+            quinzena,
+            category: pendingAction.category,
+            item: pendingAction.item,
+            type: actionType,
+            typeLabel: pendingAction.typeLabel,
+            qty,
+            amount,
+            consultant,
+            obs,
+            user: actor
+          };
+          addedLogs.push(newLog);
+          if (actionType === 'venda') {
+            nextLeads.buyCount = Number(nextLeads.buyCount || 0) + qty;
+            nextLeads.inCount = Math.max(Number(nextLeads.inCount || 0) + qty, nextLeads.buyCount + Number(nextLeads.leakCount || 0));
+            nextLeads.history.unshift({
+              id: Date.now() + 1,
+              timestamp: dateStr,
+              kind: 'buy',
+              label: 'Entrou e Comprou (Auto)',
+              qty,
+              obs: `Conversão automática — ${pendingAction.category} ${pendingAction.item}${consultant ? ' • ' + consultant : ''}`
+            });
+          }
         }
-        return { ...rec, logs: [newLog, ...rec.logs], leads: nextLeads };
+        return { ...rec, logs: [...addedLogs, ...rec.logs], leads: nextLeads };
       });
 
       closeModal();
@@ -2026,7 +2315,7 @@
         const obsDisplay = l.lastReason
           ? `${l.obs || '-'}<br><small style="color:#92400e;"><strong>Justificativa (${l.editedAt}):</strong> ${l.lastReason}</small>`
           : (l.obs || '-');
-        const isReservaActive = (l.type === 'reserva' && !l.returned);
+        const isReservaActive = (l.type === 'reserva' && !l.returned && !l.convertedToSale);
         const returnBtnHtml = isReservaActive
           ? `<button class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(${l.id})">↩ Retornar ao Estoque</button>`
           : '';
