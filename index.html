@@ -304,6 +304,37 @@
       padding: 4px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
     }
     .btn-return-res:hover { opacity: 0.9; }
+
+    /* Áreas minimizáveis / maximizáveis da Supervisão */
+    #supervisorView > .card > .card-title {
+      cursor: pointer;
+      user-select: none;
+    }
+    .sup-toggle-btn {
+      background: #f1f5f9;
+      color: var(--primary);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: 6px;
+      white-space: nowrap;
+    }
+    .sup-toggle-btn:hover { background: #e2e8f0; }
+    #supervisorView > .card.sup-collapsed > *:not(.card-title) {
+      display: none !important;
+    }
+    #supervisorView > .card.sup-collapsed > .card-title {
+      margin-bottom: 0;
+    }
+    @media print {
+      #supervisorView > .card.sup-collapsed > *:not(.card-title) {
+        display: revert !important;
+      }
+      .sup-toggle-btn { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -2848,6 +2879,7 @@
       renderConfigSection();
       renderHistoryTable('supHistoryBody', activeStoreId, 500, true);
       renderAuditTable();
+      initSupervisorCollapsibleCards();
     }
 
     function editExitType(typeId) {
@@ -3042,6 +3074,68 @@
       a.click();
       URL.revokeObjectURL(a.href);
     }
+    const SUP_COLLAPSE_KEY = 'volkym_sup_collapse_v1';
+
+    function getSupCollapseState() {
+      try { return JSON.parse(localStorage.getItem(SUP_COLLAPSE_KEY) || '{}'); }
+      catch (_) { return {}; }
+    }
+
+    function saveSupCollapseState(st) {
+      try { localStorage.setItem(SUP_COLLAPSE_KEY, JSON.stringify(st)); }
+      catch (_) {}
+    }
+
+    function initSupervisorCollapsibleCards() {
+      const supView = document.getElementById('supervisorView');
+      if (!supView) return;
+      const state = getSupCollapseState();
+      const cards = supView.querySelectorAll(':scope > .card');
+      cards.forEach((card, idx) => {
+        const titleEl = card.querySelector(':scope > .card-title');
+        if (!titleEl) return;
+        const key = card.id || ('sup_card_' + idx);
+        card.dataset.supKey = key;
+
+        let btn = titleEl.querySelector('.sup-toggle-btn');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sup-toggle-btn no-print';
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            toggleSupervisorCard(card, btn);
+          });
+          titleEl.appendChild(btn);
+          titleEl.addEventListener('click', (ev) => {
+            if (ev.target.closest('button, select, input, a, label')) return;
+            toggleSupervisorCard(card, btn);
+          });
+        }
+
+        const isCollapsed = !!state[key];
+        card.classList.toggle('sup-collapsed', isCollapsed);
+        btn.textContent = isCollapsed ? 'Maximizar +' : 'Minimizar −';
+      });
+    }
+
+    function toggleSupervisorCard(card, btn) {
+      const key = card.dataset.supKey;
+      const nowCollapsed = !card.classList.contains('sup-collapsed');
+      card.classList.toggle('sup-collapsed', nowCollapsed);
+      if (btn) btn.textContent = nowCollapsed ? 'Maximizar +' : 'Minimizar −';
+      const state = getSupCollapseState();
+      state[key] = nowCollapsed;
+      saveSupCollapseState(state);
+    }
+
+    function expandAllSupervisorCards() {
+      const state = {};
+      saveSupCollapseState(state);
+      initSupervisorCollapsibleCards();
+      showToast('Todas as áreas da Supervisão foram maximizadas.');
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const saved = carregarSessaoVolkym();
       if (saved && saved.user) {
@@ -3052,6 +3146,7 @@
           puxarDadosSupervisaoRemoto(true);
         }
       }
+      initSupervisorCollapsibleCards();
     });
   </script>
 </body>
