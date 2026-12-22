@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle de Estoque e Metas — Ótica v16</title>
+  <title>Controle de Estoque e Metas — Ótica v17</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -520,6 +520,8 @@
             <thead>
               <tr>
                 <th>Data da Reserva</th>
+                <th>Cliente</th>
+                <th>Nº OS</th>
                 <th>Categoria</th>
                 <th>Armação</th>
                 <th>Qtd</th>
@@ -761,6 +763,65 @@
           <button class="tool-btn warn" onclick="openEditStoreModal(activeStoreId)">Editar Dados da Loja</button>
           <button class="tool-btn danger" onclick="openResetMonthModal()">Zerar Parâmetros / Planilha</button>
         </div>
+      </div>
+    </div>
+
+
+    <!-- Gerenciar / Lançar Reservas (Supervisão → Loja) -->
+    <div class="card no-print" id="cardSupReservas">
+      <div class="card-title">
+        <span>Gerenciar / Lançar Reservas (Supervisão → Loja)</span>
+        <span id="supReservasBadge" style="font-size:0.78rem; color:var(--muted);">0 ativas</span>
+      </div>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:12px;">
+        Lance uma reserva com <strong>Nome do Cliente</strong> e <strong>Número da OS</strong> para aparecer imediatamente na Gestão da loja selecionada. Ao clicar em <strong>Enviar p/ Loja</strong>, ela zera da reserva e registra automaticamente os detalhes na observação da transação.
+      </p>
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; align-items:end; margin-bottom:14px; background:#f8fafc; border:1px solid var(--border); padding:12px; border-radius:10px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Categoria</label>
+          <select id="supResCat" onchange="populateSupResItems()"></select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Armação</label>
+          <select id="supResItem"></select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Qtd</label>
+          <input type="number" id="supResQty" min="1" value="1" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Nome do Cliente *</label>
+          <input type="text" id="supResClient" placeholder="Ex: João Silva" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Nº da OS *</label>
+          <input type="text" id="supResOS" placeholder="Ex: 1024" />
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Observação (opcional)</label>
+          <input type="text" id="supResObs" placeholder="Detalhe adicional..." />
+        </div>
+        <div>
+          <button type="button" class="tool-btn save" style="width:100%; height:40px;" onclick="createReservaFromSupervisor()">+ Registrar Reserva</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Cliente</th>
+              <th>Nº OS</th>
+              <th>Categoria</th>
+              <th>Armação</th>
+              <th>Qtd</th>
+              <th>Prazo (10d)</th>
+              <th>Obs</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="supReservasBody"></tbody>
+        </table>
       </div>
     </div>
 
@@ -1459,29 +1520,183 @@
       renderSaleCart();
     }
 
-    function renderActiveReservasCard() {
-      const tbody = document.getElementById('mgrReservasBody');
-      const badge = document.getElementById('mgrReservasBadge');
-      if (!tbody || !activeStoreId) return;
+    function populateSupResItems() {
+      const catSel = document.getElementById('supResCat');
+      const itemSel = document.getElementById('supResItem');
+      if (!catSel || !itemSel) return;
+      const cat = getCategories().find(c => c.id === catSel.value);
+      itemSel.innerHTML = (cat ? cat.items : []).map(i => `<option value="${i}">${i}</option>`).join('');
+    }
+
+    function renderSupReservasCard() {
+      const catSel = document.getElementById('supResCat');
+      if (catSel) {
+        const cats = getCategories();
+        const prev = catSel.value;
+        catSel.innerHTML = cats.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+        if (prev && cats.some(c => c.id === prev)) catSel.value = prev;
+        populateSupResItems();
+      }
+      const tbody = document.getElementById('supReservasBody');
+      const badge = document.getElementById('supReservasBadge');
+      if (!tbody) return;
+      if (!activeStoreId) {
+        if (badge) badge.textContent = '0 ativas';
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b; padding:14px;">Selecione uma loja para gerenciar reservas.</td></tr>';
+        return;
+      }
       const rec = getStoreRecord(activeStoreId);
-      const active = rec.logs.filter(l => l.type === 'reserva' && !l.returned && !l.convertedToSale);
+      const active = rec.logs.filter(l => l.type === 'reserva' && !l.returned && !l.convertedToSale && !l.sentToStore);
       if (badge) badge.textContent = `${active.length} ${active.length === 1 ? 'ativa' : 'ativas'}`;
       if (!active.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="color:#64748b; padding:14px;">Nenhuma armação em reserva no momento.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b; padding:14px;">Nenhuma reserva ativa para esta loja no momento.</td></tr>';
         return;
       }
       tbody.innerHTML = active.map(l => {
         const info = getReservaDeadlineInfo(l);
         return `<tr>
           <td>${l.timestamp}</td>
+          <td><strong>${l.clientName || '-'}</strong></td>
+          <td><strong>${l.osNumber || '-'}</strong></td>
           <td>${l.category}</td>
           <td><strong>${l.item}</strong></td>
           <td><strong>${l.qty}</strong></td>
           <td><span class="${info.cls}">${info.text}</span></td>
           <td class="text-left">${l.obs || '-'}</td>
           <td style="white-space:nowrap;">
-            <button type="button" class="btn-sell-res" onclick="sellFromReserva(${l.id})">Vender</button>
-            <button type="button" class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(${l.id})">↩ Devolver ao Estoque</button>
+            <button type="button" class="btn-sell-res" style="background:#2563eb;" onclick="sendReservaToStore(${l.id})">➔ Enviar p/ Loja</button>
+            <button type="button" class="btn-sell-res" style="margin-left:4px;" onclick="sellFromReserva(${l.id})">Vender</button>
+            <button type="button" class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(${l.id})">↩ Devolver</button>
+          </td>
+        </tr>`;
+      }).join('');
+    }
+
+    function createReservaFromSupervisor() {
+      if (!isSupervisorSession || !activeStoreId) return showToast('Selecione uma loja primeiro.');
+      const category = document.getElementById('supResCat').value;
+      const item = document.getElementById('supResItem').value;
+      const qty = parseInt(document.getElementById('supResQty').value, 10) || 1;
+      const clientName = document.getElementById('supResClient').value.trim();
+      const osNumber = document.getElementById('supResOS').value.trim();
+      const extraObs = document.getElementById('supResObs').value.trim();
+
+      if (!category || !item) return showToast('Selecione a categoria e a armação.');
+      if (qty < 1) return showToast('Quantidade inválida.');
+      if (!clientName) return showToast('Informe o nome do cliente.');
+      if (!osNumber) return showToast('Informe o número da OS.');
+
+      const now = new Date();
+      const nowMs = Date.now();
+      const dateStr = now.toLocaleString('pt-BR');
+      const quinzena = getQuinzenaFromDate(now);
+      const obsText = `Cliente: ${clientName} | OS: ${osNumber}${extraObs ? ' | ' + extraObs : ''}`;
+
+      updateStoreRecord(activeStoreId, r => {
+        const newLog = {
+          id: nowMs,
+          createdAt: nowMs,
+          timestamp: dateStr,
+          quinzena,
+          category,
+          item,
+          type: 'reserva',
+          typeLabel: 'Reserva',
+          qty,
+          stockQty: qty,
+          amount: 0,
+          goalAmount: 0,
+          clientName,
+          osNumber,
+          consultant: '',
+          obs: obsText,
+          user: 'Supervisão'
+        };
+        return { ...r, logs: [newLog, ...r.logs] };
+      });
+
+      document.getElementById('supResQty').value = 1;
+      document.getElementById('supResClient').value = '';
+      document.getElementById('supResOS').value = '';
+      document.getElementById('supResObs').value = '';
+      renderSupervisor();
+      showToast(`Reserva criada para ${clientName} (OS: ${osNumber})!`);
+    }
+
+    function sendReservaToStore(logId) {
+      if (!activeStoreId) return;
+      const rec = getStoreRecord(activeStoreId);
+      const target = rec.logs.find(l => l.id === logId);
+      if (!target || target.type !== 'reserva' || target.returned || target.convertedToSale || target.sentToStore) return;
+      const cli = target.clientName || 'Não informado';
+      const osNum = target.osNumber || 'Não informada';
+      if (!confirm(`Confirmar envio da reserva para a loja?\nCliente: ${cli} | OS: ${osNum}\n${target.category} — ${target.item} (${target.qty} un.)`)) return;
+
+      const now = new Date();
+      const nowMs = Date.now();
+      const dateStr = now.toLocaleString('pt-BR');
+      const quinzena = getQuinzenaFromDate(now);
+      const actor = isSupervisorSession ? 'Supervisão (envio p/ loja)' : (currentUser ? currentUser.name : 'Gestor');
+      const qtyNum = Number(target.qty || 1);
+
+      updateStoreRecord(activeStoreId, r => {
+        const updatedLogs = r.logs.map(l => l.id === logId ? { ...l, sentToStore: true, sentToStoreAt: dateStr } : l);
+        const transferLog = {
+          id: nowMs,
+          createdAt: nowMs,
+          timestamp: dateStr,
+          quinzena,
+          category: target.category,
+          item: target.item,
+          type: 'entrada',
+          typeLabel: 'Envio Reserva → Loja (+)',
+          qty: qtyNum,
+          stockQty: qtyNum,
+          amount: 0,
+          goalAmount: 0,
+          clientName: cli,
+          osNumber: osNum,
+          consultant: '',
+          obs: `Transferência da Reserva → Loja | Cliente: ${cli} | OS: ${osNum} (Reserva de ${target.timestamp})`,
+          user: actor
+        };
+        return { ...r, logs: [transferLog, ...updatedLogs] };
+      });
+
+      if (isSupervisorSession && !document.getElementById('supervisorView').classList.contains('hidden')) {
+        renderSupervisor();
+      } else {
+        renderManager();
+      }
+      showToast('Reserva enviada para a loja e zerada da lista!');
+    }
+
+    function renderActiveReservasCard() {
+      const tbody = document.getElementById('mgrReservasBody');
+      const badge = document.getElementById('mgrReservasBadge');
+      if (!tbody || !activeStoreId) return;
+      const rec = getStoreRecord(activeStoreId);
+      const active = rec.logs.filter(l => l.type === 'reserva' && !l.returned && !l.convertedToSale && !l.sentToStore);
+      if (badge) badge.textContent = `${active.length} ${active.length === 1 ? 'ativa' : 'ativas'}`;
+      if (!active.length) {
+        tbody.innerHTML = '<tr><td colspan="9" style="color:#64748b; padding:14px;">Nenhuma armação em reserva no momento.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = active.map(l => {
+        const info = getReservaDeadlineInfo(l);
+        return `<tr>
+          <td>${l.timestamp}</td>
+          <td><strong>${l.clientName || '-'}</strong></td>
+          <td><strong>${l.osNumber || '-'}</strong></td>
+          <td>${l.category}</td>
+          <td><strong>${l.item}</strong></td>
+          <td><strong>${l.qty}</strong></td>
+          <td><span class="${info.cls}">${info.text}</span></td>
+          <td class="text-left">${l.obs || '-'}</td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn-sell-res" style="background:#2563eb;" onclick="sendReservaToStore(${l.id})">➔ Enviar p/ Loja</button>
+            <button type="button" class="btn-sell-res" style="margin-left:4px;" onclick="sellFromReserva(${l.id})">Vender</button>
+            <button type="button" class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(${l.id})">↩ Devolver</button>
           </td>
         </tr>`;
       }).join('');
@@ -1491,7 +1706,7 @@
       if (!activeStoreId) return;
       const rec = getStoreRecord(activeStoreId);
       const target = rec.logs.find(l => l.id === logId);
-      if (!target || target.type !== 'reserva' || target.returned || target.convertedToSale) return;
+      if (!target || target.type !== 'reserva' || target.returned || target.convertedToSale || target.sentToStore) return;
       const rawPrice = prompt(`Registrar VENDA a partir da reserva:\n${target.category} — ${target.item} (${target.qty} un.)\n\nInforme o valor total da venda (R$):`, '');
       if (rawPrice === null) return;
       const amount = parseFloat(rawPrice.replace(',', '.'));
@@ -1533,7 +1748,11 @@
         });
         return { ...r, logs: [saleLog, ...updatedLogs], leads: nextLeads };
       });
-      renderManager();
+      if (isSupervisorSession && !document.getElementById('supervisorView').classList.contains('hidden')) {
+        renderSupervisor();
+      } else {
+        renderManager();
+      }
       showToast('Reserva convertida em venda com sucesso!');
     }
 
@@ -2378,7 +2597,7 @@
         const obsDisplay = l.lastReason
           ? `${l.obs || '-'}<br><small style="color:#92400e;"><strong>Justificativa (${l.editedAt}):</strong> ${l.lastReason}</small>`
           : (l.obs || '-');
-        const isReservaActive = (l.type === 'reserva' && !l.returned && !l.convertedToSale);
+        const isReservaActive = (l.type === 'reserva' && !l.returned && !l.convertedToSale && !l.sentToStore);
         const returnBtnHtml = isReservaActive
           ? `<button class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(${l.id})">↩ Retornar ao Estoque</button>`
           : '';
@@ -3225,6 +3444,7 @@
         document.getElementById('supKpiStockPct').textContent = '0,0% / 0,0%';
       }
 
+      renderSupReservasCard();
       renderConsultantRanking();
       renderSummaryTable();
       renderPurchaseParameterTable();
