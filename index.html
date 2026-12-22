@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle de Estoque e Metas — Ótica v13</title>
+  <title>Controle de Estoque e Metas — Ótica v15</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -1815,7 +1815,7 @@
       const rec = getStoreRecord(storeId);
       const used = rec.logs
         .filter(l => doesTypeSubtractGoal(l.type))
-        .reduce((acc, l) => acc + Number(l.amount || 0), 0);
+        .reduce((acc, l) => acc + Number(l.goalAmount !== undefined ? l.goalAmount : (l.amount || 0)), 0);
       const subGoal = Number(rec.subGoal || 0);
       const goal = Number(rec.goal || 0);
       const remaining = goal - used;
@@ -1836,7 +1836,7 @@
       const exits = {};
       exitTypes.forEach(et => exits[et.id] = 0);
       periodLogs.forEach(l => {
-        const q = Number(l.qty || 0);
+        const q = Number(l.stockQty !== undefined ? l.stockQty : (l.qty || 0));
         if (l.type === 'entrada') entrada += q;
         else exits[l.type] = (exits[l.type] || 0) + q;
       });
@@ -1845,7 +1845,7 @@
       let totalEntradaAll = 0;
       let totalExitsAll = 0;
       allLogs.forEach(l => {
-        const q = Number(l.qty || 0);
+        const q = Number(l.stockQty !== undefined ? l.stockQty : (l.qty || 0));
         if (l.type === 'entrada') totalEntradaAll += q;
         else totalExitsAll += q;
       });
@@ -1920,8 +1920,8 @@
       const allSaleLogs = getStoreRecord(activeStoreId).logs.filter(l => l.type === 'venda' && Number(l.qty || 0) > 0);
       const logs = filterLogsByPeriod(allSaleLogs, period);
 
-      const totalQty = logs.reduce((a, l) => a + Number(l.qty || 0), 0);
-      const totalVal = logs.reduce((a, l) => a + Number(l.amount || 0), 0);
+      const totalQty = logs.reduce((a, l) => a + Number(l.stockQty !== undefined ? l.stockQty : (l.qty || 0)), 0);
+      const totalVal = logs.reduce((a, l) => a + Number(l.goalAmount !== undefined ? l.goalAmount : (l.amount || 0)), 0);
       const avg = totalQty > 0 ? totalVal / totalQty : 0;
 
       const avgEl = document.getElementById('mgrKpiAvgTicket');
@@ -1952,8 +1952,8 @@
       logs.forEach(l => {
         const key = (l.consultant && l.consultant.trim()) ? l.consultant.trim() : 'Não informado';
         if (!map[key]) map[key] = { name: key, qty: 0, total: 0 };
-        map[key].qty += Number(l.qty || 0);
-        map[key].total += Number(l.amount || 0);
+        map[key].qty += Number(l.stockQty !== undefined ? l.stockQty : (l.qty || 0));
+        map[key].total += Number(l.goalAmount !== undefined ? l.goalAmount : (l.amount || 0));
       });
       const ranked = Object.values(map).sort((a, b) => b.total - a.total || b.qty - a.qty);
       tbody.innerHTML = ranked.map((r, i) => {
@@ -2249,11 +2249,13 @@
               item: ci.item,
               type: 'venda',
               typeLabel: 'Venda',
-              qty: q,
-              amount: sub,
+              qty: totalSaleQty,          // Quantidade total da venda conjunta na coluna Qtd
+              stockQty: q,                // Quantidade real debitada do estoque desta armação
+              amount: effectiveTotal,     // Valor total da venda conjunta na coluna Valor
+              goalAmount: sub,            // Valor real abatido da meta desta armação
               unitPrice: q > 0 ? sub / q : sub,
               consultant,
-              obs: `${obs ? obs + ' | ' : ''}Venda conjunta (${saleCart.length} itens • Total: ${formatBRL(effectiveTotal)})`,
+              obs: `${obs ? obs + ' | ' : ''}Venda conjunta (${saleCart.length} itens • Item: ${ci.item} ${formatBRL(sub)})`,
               user: actor
             });
           });
@@ -2381,8 +2383,8 @@
           <td>${l.category}</td>
           <td><strong>${l.item}</strong></td>
           <td><span class="badge" style="background:${typeObj.color};">${typeObj.label}</span></td>
-          <td><strong>${prefix}${l.qty}</strong></td>
-          <td><strong>${valText}</strong></td>
+          <td><strong>${prefix}${l.qty}</strong>${l.saleGroupId && l.stockQty !== undefined ? `<br><small style="color:#64748b;">(item: -${l.stockQty})</small>` : ''}</td>
+          <td><strong>${valText}</strong>${l.saleGroupId && l.goalAmount !== undefined ? `<br><small style="color:#64748b;">(item: ${formatBRL(l.goalAmount)})</small>` : ''}</td>
           <td>${l.user}${l.consultant ? `<br><small style="color:#0f766e;"><strong>Consultor:</strong> ${l.consultant}</small>` : ''}</td>
           <td class="text-left">${obsDisplay}${returnedBadge}${!showEditBtn && isReservaActive ? "<div style=\"margin-top:4px;\">" + returnBtnHtml + "</div>" : ""}</td>
           ${actionCell}
@@ -2746,8 +2748,8 @@
       logs.forEach(l => {
         const key = (l.consultant && l.consultant.trim()) ? l.consultant.trim() : 'Não informado';
         if (!map[key]) map[key] = { name: key, qty: 0, total: 0 };
-        const q = Number(l.qty || 0);
-        const amt = Number(l.amount || 0);
+        const q = Number(l.stockQty !== undefined ? l.stockQty : (l.qty || 0));
+        const amt = Number(l.goalAmount !== undefined ? l.goalAmount : (l.amount || 0));
         map[key].qty += q;
         map[key].total += amt;
         storeTotal += amt;
