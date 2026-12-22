@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle de Estoque e Metas — Ótica v15</title>
+  <title>Controle de Estoque e Metas — Ótica v16</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -1502,6 +1502,7 @@
       const actor = isSupervisorSession ? 'Supervisão (venda reserva)' : (currentUser ? currentUser.name : 'Gestor');
       updateStoreRecord(activeStoreId, r => {
         const updatedLogs = r.logs.map(l => l.id === logId ? { ...l, convertedToSale: true, soldAt: dateStr } : l);
+        const qtyNum = Number(target.qty || 1);
         const saleLog = {
           id: Date.now(),
           createdAt: Date.now(),
@@ -1511,8 +1512,10 @@
           item: target.item,
           type: 'venda',
           typeLabel: 'Venda (da Reserva)',
-          qty: Number(target.qty || 1),
+          qty: qtyNum,
+          stockQty: 0, // Evita descontar o estoque duas vezes já que a reserva saiu do saldo
           amount,
+          goalAmount: amount,
           consultant: '',
           obs: `Convertida da reserva de ${target.timestamp}`,
           user: actor
@@ -2280,7 +2283,9 @@
             type: actionType,
             typeLabel: pendingAction.typeLabel,
             qty,
+            stockQty: qty,
             amount,
+            goalAmount: amount,
             consultant,
             obs,
             user: actor
@@ -2322,16 +2327,20 @@
 
       updateStoreRecord(activeStoreId, r => {
         const updatedLogs = r.logs.map(l => l.id === logId ? { ...l, returned: true, returnedAt: dateStr } : l);
+        const qtyNum = Number(target.qty || 1);
         const retLog = {
           id: Date.now(),
+          createdAt: Date.now(),
           timestamp: dateStr,
           quinzena,
           category: target.category,
           item: target.item,
           type: 'entrada',
           typeLabel: 'Retorno de Reserva (+)',
-          qty: Number(target.qty || 1),
+          qty: qtyNum,
+          stockQty: qtyNum,
           amount: 0,
+          goalAmount: 0,
           consultant: '',
           obs: `Devolução automática da reserva de ${target.timestamp}`,
           user: actor
