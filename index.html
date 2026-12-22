@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle de Estoque e Metas — Ótica v11</title>
+  <title>Controle de Estoque e Metas — Ótica v13</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -357,6 +357,31 @@
       padding: 4px 8px; font-size: 0.72rem; font-weight: 700; cursor: pointer;
     }
     .btn-sell-res:hover { opacity: 0.9; }
+
+    /* Áreas minimizáveis / maximizáveis da Gestão */
+    #managerView .card > .card-title {
+      cursor: pointer;
+      user-select: none;
+    }
+    .mgr-toggle-btn {
+      background: #f1f5f9;
+      color: var(--primary);
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: 6px;
+      white-space: nowrap;
+    }
+    .mgr-toggle-btn:hover { background: #e2e8f0; }
+    #managerView .card.mgr-collapsed > *:not(.card-title):not(.cat-header) {
+      display: none !important;
+    }
+    #managerView .card.mgr-collapsed > .card-title {
+      margin-bottom: 0;
+    }
   </style>
 </head>
 <body>
@@ -1410,7 +1435,9 @@
       qtyEl.textContent = `Total de armações: ${totalQty}`;
       valEl.textContent = `Total: ${formatBRL(totalVal)}`;
       const valInput = document.getElementById('modalValue');
-      if (valInput) valInput.value = totalVal.toFixed(2);
+      if (valInput && document.activeElement !== valInput) {
+        valInput.value = totalVal > 0 ? totalVal.toFixed(2) : '';
+      }
     }
 
     function removeSaleCartItem(idx) {
@@ -2058,6 +2085,7 @@
       renderActiveReservasCard();
       renderHistoryTable('managerHistoryBody', activeStoreId, 30, false);
       renderConversionInManager();
+      initManagerCollapsibleCards();
     }
 
     function renderInitialStockTable() {
@@ -2138,6 +2166,22 @@
         }
         if (multiSection) multiSection.classList.remove('hidden');
         if (qtyGroup) qtyGroup.classList.remove('hidden');
+        // Sync first item qty & unit price from modalQty / modalValue
+        const mq = document.getElementById('modalQty');
+        const mv = document.getElementById('modalValue');
+        if (mq) mq.oninput = () => {
+          if (pendingAction && pendingAction.isSale && saleCart.length > 0) {
+            saleCart[0].qty = Math.max(1, parseInt(mq.value, 10) || 1);
+            renderSaleCart();
+          }
+        };
+        if (mv) mv.oninput = () => {
+          if (pendingAction && pendingAction.isSale && saleCart.length === 1) {
+            const v = parseFloat(mv.value || '0') || 0;
+            saleCart[0].unitPrice = saleCart[0].qty > 0 ? v / saleCart[0].qty : v;
+            renderSaleCart();
+          }
+        };
         renderSaleCart();
       } else {
         consSel.innerHTML = '';
@@ -2183,10 +2227,18 @@
           const saleGroupId = 'VND-' + Date.now();
           let totalSaleQty = 0;
           let totalSaleVal = 0;
+          // Calcula o total real somando cada armação do carrinho
+          saleCart.forEach(ci => {
+            totalSaleQty += Number(ci.qty || 1);
+            totalSaleVal += Number(ci.qty || 1) * Number(ci.unitPrice || 0);
+          });
+          // Se o usuário digitou um valor total diferente e os unitários estão zerados, rateia proporcionalmente
+          const effectiveTotal = totalSaleVal > 0 ? totalSaleVal : amount;
           saleCart.forEach((ci, idx) => {
-            const sub = Number(ci.qty) * Number(ci.unitPrice);
-            totalSaleQty += Number(ci.qty);
-            totalSaleVal += sub;
+            const q = Number(ci.qty || 1);
+            const sub = totalSaleVal > 0
+              ? q * Number(ci.unitPrice || 0)
+              : (totalSaleQty > 0 ? (effectiveTotal * (q / totalSaleQty)) : 0);
             addedLogs.push({
               id: Date.now() + idx,
               createdAt: Date.now(),
@@ -2197,11 +2249,11 @@
               item: ci.item,
               type: 'venda',
               typeLabel: 'Venda',
-              qty: Number(ci.qty),
+              qty: q,
               amount: sub,
-              unitPrice: Number(ci.unitPrice),
+              unitPrice: q > 0 ? sub / q : sub,
               consultant,
-              obs: `${obs ? obs + ' | ' : ''}Venda conjunta (${saleCart.length} itens • Total: ${formatBRL(amount || totalSaleVal)})`,
+              obs: `${obs ? obs + ' | ' : ''}Venda conjunta (${saleCart.length} itens • Total: ${formatBRL(effectiveTotal)})`,
               user: actor
             });
           });
@@ -3425,6 +3477,62 @@
       showToast('Todas as áreas da Supervisão foram maximizadas.');
     }
 
+
+    const MGR_COLLAPSE_KEY = 'volkym_mgr_collapse_v1';
+
+    function getMgrCollapseState() {
+      try { return JSON.parse(localStorage.getItem(MGR_COLLAPSE_KEY) || '{}'); }
+      catch (_) { return {}; }
+    }
+
+    function saveMgrCollapseState(st) {
+      try { localStorage.setItem(MGR_COLLAPSE_KEY, JSON.stringify(st)); }
+      catch (_) {}
+    }
+
+    function initManagerCollapsibleCards() {
+      const mgrView = document.getElementById('managerView');
+      if (!mgrView) return;
+      const state = getMgrCollapseState();
+      const cards = mgrView.querySelectorAll('.card');
+      cards.forEach((card, idx) => {
+        const titleEl = card.querySelector(':scope > .card-title');
+        if (!titleEl) return;
+        const key = card.id || ('mgr_card_' + idx);
+        card.dataset.mgrKey = key;
+
+        let btn = titleEl.querySelector('.mgr-toggle-btn');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mgr-toggle-btn no-print';
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            toggleManagerCard(card, btn);
+          });
+          titleEl.appendChild(btn);
+          titleEl.addEventListener('click', (ev) => {
+            if (ev.target.closest('button, select, input, a, label')) return;
+            toggleManagerCard(card, btn);
+          });
+        }
+
+        const isCollapsed = !!state[key];
+        card.classList.toggle('mgr-collapsed', isCollapsed);
+        btn.textContent = isCollapsed ? 'Expandir ▼' : 'Reduzir ▲';
+      });
+    }
+
+    function toggleManagerCard(card, btn) {
+      const key = card.dataset.mgrKey;
+      const nowCollapsed = !card.classList.contains('mgr-collapsed');
+      card.classList.toggle('mgr-collapsed', nowCollapsed);
+      if (btn) btn.textContent = nowCollapsed ? 'Expandir ▼' : 'Reduzir ▲';
+      const state = getMgrCollapseState();
+      state[key] = nowCollapsed;
+      saveMgrCollapseState(state);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       const saved = carregarSessaoVolkym();
       if (saved && saved.user) {
@@ -3436,6 +3544,7 @@
         }
       }
       initSupervisorCollapsibleCards();
+      initManagerCollapsibleCards();
     });
   </script>
 </body>
