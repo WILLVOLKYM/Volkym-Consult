@@ -3820,7 +3820,370 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
     function exportExcel() {
       const tableHtml = document.getElementById('summaryTable').outerHTML;
       const xls = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-        <head><meta charset="utf-8" /></head><body>${tableHtml}
+        <head><meta charset="utf-8" /></head><body>${tableHtml}</body></html>`;
+      downloadBlob(new Blob([xls], { type: 'application/vnd.ms-excel' }), `estoque-${currentPeriod}.xls`);
+    }
+
+    function exportCSV() {
+      if (!activeStoreId) return showToast('Selecione uma loja.');
+      const exitTypes = getExitTypes();
+      let csv = ['Periodo', 'Categoria', 'Armacao', 'Inicial', 'Adicao', ...exitTypes.map(e => e.label), 'Total Saidas', 'Em Loja'].join(';') + '\n';
+      getCategories().forEach(cat => {
+        cat.items.forEach(item => {
+          const st = getItemStats(activeStoreId, cat.id, item, currentPeriod);
+          csv += [currentPeriod, cat.label, item, st.initial, st.entrada, ...exitTypes.map(e => st.exits[e.id] || 0), st.totalExits, st.current].join(';') + '\n';
+        });
+      });
+      downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }), `estoque-${currentPeriod}.csv`);
+    }
+
+    function exportBackup() {
+      const data = {
+        users: getUsers(),
+        storeData: getAllStoreData(),
+        categories: getCategories(),
+        exitTypes: getExitTypes(),
+        consultants: getConsultants(),
+        auditLogs: getAuditLogs(),
+        exportedAt: new Date().toISOString()
+      };
+      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'backup-estoque-otica-v6.json');
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.users)) saveUsers(data.users);
+          if (data.storeData && typeof data.storeData === 'object') saveAllStoreData(data.storeData);
+          if (Array.isArray(data.categories)) saveCategories(data.categories);
+          if (Array.isArray(data.exitTypes)) saveExitTypes(data.exitTypes);
+          if (Array.isArray(data.consultants)) saveConsultants(data.consultants);
+          if (Array.isArray(data.auditLogs)) saveAuditLogs(data.auditLogs);
+          renderSupervisor();
+          showToast('Backup restaurado com sucesso!');
+        } catch {
+          showToast('Arquivo de backup inválido.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function sendEmail() {
+      if (!activeStoreId) return showToast('Selecione uma loja.');
+      let email = localStorage.getItem(STORAGE_KEYS.supEmail) || '';
+      email = prompt('Informe o e-mail da Supervisão:', email);
+      if (!email) return;
+      localStorage.setItem(STORAGE_KEYS.supEmail, email);
+      const storeName = getStoreNameById(activeStoreId);
+      const gs = getGoalSummary(activeStoreId);
+      const exitTypes = getExitTypes();
+      let body = `${storeName} — ${document.getElementById('periodReportHeading').textContent} (${new Date().toLocaleString('pt-BR')})\n`;
+      body += `Meta: ${formatBRL(gs.goal)} | Abatido: ${formatBRL(gs.used)} | Saldo: ${formatBRL(gs.remaining)}\n\n`;
+      getCategories().forEach(cat => {
+        body += `=== ${cat.label} ===\n`;
+        cat.items.forEach(item => {
+          const st = getItemStats(activeStoreId, cat.id, item, currentPeriod);
+          const exitsTxt = exitTypes.map(e => `${e.label}:${st.exits[e.id] || 0}`).join(' ');
+          body += `${item}: Inic ${st.initial} | +${st.entrada} | Saídas ${st.totalExits} (${exitsTxt}) | Em Loja: ${st.current}\n`;
+        });
+        body += '\n';
+      });
+      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Relatório de Estoque e Metas — ' + storeName)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function changeSupervisorPin() {
+      const newPin = prompt('Digite a nova senha de 4 dígitos para a Supervisão:');
+      if (!newPin || !/^\d{4}$/.test(newPin)) return showToast('A senha deve ter exatamente 4 dígitos.');
+      localStorage.setItem(STORAGE_KEYS.supPin, newPin);
+      showToast('Senha da supervisão atualizada!');
+    }
+
+    function saveChangesManual() {
+      saveUsers(getUsers());
+      saveAllStoreData(getAllStoreData());
+      saveCategories(getCategories());
+      saveExitTypes(getExitTypes());
+      saveConsultants(getConsultants());
+      saveAuditLogs(getAuditLogs());
+      if (isSupervisorSession) renderSupervisor();
+      else if (activeStoreId) renderManager();
+      showToast('Todas as alterações foram salvas com sucesso!');
+    }
+
+    function downloadBlob(blob, filename) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    const SUP_COLLAPSE_KEY = 'volkym_sup_collapse_v1';
+
+    function getSupCollapseState() {
+      try { return JSON.parse(localStorage.getItem(SUP_COLLAPSE_KEY) || '{}'); }
+      catch (_) { return {}; }
+    }
+
+    function saveSupCollapseState(st) {
+      try { localStorage.setItem(SUP_COLLAPSE_KEY, JSON.stringify(st)); }
+      catch (_) {}
+    }
+
+
+    const SUP_ORDER_KEY = 'volkym_sup_card_order_v1';
+
+    function getSupCardOrder() {
+      try { return JSON.parse(localStorage.getItem(SUP_ORDER_KEY) || '[]'); }
+      catch (_) { return []; }
+    }
+
+    function saveSupCardOrder(order) {
+      try { localStorage.setItem(SUP_ORDER_KEY, JSON.stringify(order)); }
+      catch (_) {}
+    }
+
+    function applySupCardOrder() {
+      const supView = document.getElementById('supervisorView');
+      if (!supView) return;
+      const order = getSupCardOrder();
+      if (!order.length) return;
+      const cards = Array.from(supView.querySelectorAll(':scope > .card'));
+      const map = {};
+      cards.forEach(c => { if (c.dataset.supKey) map[c.dataset.supKey] = c; });
+      order.forEach(k => {
+        if (map[k]) supView.appendChild(map[k]);
+      });
+    }
+
+    let draggedSupCard = null;
+
+    function persistCurrentSupCardOrder() {
+      const supView = document.getElementById('supervisorView');
+      if (!supView) return;
+      const nextOrder = Array.from(supView.querySelectorAll(':scope > .card')).map(c => c.dataset.supKey);
+      saveSupCardOrder(nextOrder);
+    }
+
+    function attachDragAndDropHandlers(card, handle) {
+      if (handle.dataset.dndReady) return;
+      handle.dataset.dndReady = '1';
+
+      // Desktop HTML5 Drag & Drop (initiated only from the handle)
+      handle.addEventListener('mousedown', () => { card.setAttribute('draggable', 'true'); });
+      handle.addEventListener('mouseup', () => { card.removeAttribute('draggable'); });
+
+      card.addEventListener('dragstart', (ev) => {
+        draggedSupCard = card;
+        card.classList.add('sup-dragging');
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', card.dataset.supKey || '');
+      });
+
+      card.addEventListener('dragend', () => {
+        card.classList.remove('sup-dragging');
+        card.removeAttribute('draggable');
+        document.querySelectorAll('#supervisorView > .card').forEach(c => c.classList.remove('sup-drag-over'));
+        draggedSupCard = null;
+        persistCurrentSupCardOrder();
+      });
+
+      card.addEventListener('dragover', (ev) => {
+        if (!draggedSupCard || draggedSupCard === card) return;
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = 'move';
+        card.classList.add('sup-drag-over');
+      });
+
+      card.addEventListener('dragleave', () => {
+        card.classList.remove('sup-drag-over');
+      });
+
+      card.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        card.classList.remove('sup-drag-over');
+        if (!draggedSupCard || draggedSupCard === card) return;
+        const supView = document.getElementById('supervisorView');
+        const cards = Array.from(supView.querySelectorAll(':scope > .card'));
+        const dragIdx = cards.indexOf(draggedSupCard);
+        const dropIdx = cards.indexOf(card);
+        if (dragIdx < dropIdx) {
+          supView.insertBefore(draggedSupCard, card.nextSibling);
+        } else {
+          supView.insertBefore(draggedSupCard, card);
+        }
+        persistCurrentSupCardOrder();
+      });
+
+      // Mobile / Touch support (hold & drag handle)
+      handle.addEventListener('touchstart', () => {
+        draggedSupCard = card;
+        card.classList.add('sup-dragging');
+      }, { passive: true });
+
+      handle.addEventListener('touchmove', (ev) => {
+        if (!draggedSupCard) return;
+        const touch = ev.touches[0];
+        if (!touch) return;
+        ev.preventDefault();
+        const supView = document.getElementById('supervisorView');
+        const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+        const targetCard = elem ? elem.closest('#supervisorView > .card') : null;
+        if (targetCard && targetCard !== draggedSupCard) {
+          const rect = targetCard.getBoundingClientRect();
+          const insertAfter = touch.clientY > rect.top + rect.height / 2;
+          supView.insertBefore(draggedSupCard, insertAfter ? targetCard.nextSibling : targetCard);
+        }
+      }, { passive: false });
+
+      handle.addEventListener('touchend', () => {
+        if (!draggedSupCard) return;
+        draggedSupCard.classList.remove('sup-dragging');
+        draggedSupCard = null;
+        persistCurrentSupCardOrder();
+      });
+    }
+
+    function initSupervisorCollapsibleCards() {
+      const supView = document.getElementById('supervisorView');
+      if (!supView) return;
+      const state = getSupCollapseState();
+      const cards = supView.querySelectorAll(':scope > .card');
+      cards.forEach((card, idx) => {
+        const titleEl = card.querySelector(':scope > .card-title');
+        if (!titleEl) return;
+        const key = card.id || ('sup_card_' + idx);
+        card.dataset.supKey = key;
+
+        // Remove old arrow buttons if present
+        titleEl.querySelectorAll('.sup-move-btn').forEach(b => b.remove());
+
+        let handle = titleEl.querySelector('.sup-drag-handle');
+        if (!handle) {
+          handle = document.createElement('span');
+          handle.className = 'sup-drag-handle no-print';
+          handle.title = 'Segure e arraste para reordenar';
+          handle.setAttribute('aria-label', 'Segure e arraste para reordenar');
+          handle.innerHTML = '&#9776;'; // ≡ YouTube-style drag icon
+          handle.addEventListener('click', (ev) => ev.stopPropagation());
+          titleEl.insertBefore(handle, titleEl.firstChild);
+        }
+        attachDragAndDropHandlers(card, handle);
+
+        let btn = titleEl.querySelector('.sup-toggle-btn');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sup-toggle-btn no-print';
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            toggleSupervisorCard(card, btn);
+          });
+          titleEl.appendChild(btn);
+          titleEl.addEventListener('click', (ev) => {
+            if (ev.target.closest('button, select, input, a, label')) return;
+            toggleSupervisorCard(card, btn);
+          });
+        }
+
+        const isCollapsed = !!state[key];
+        card.classList.toggle('sup-collapsed', isCollapsed);
+        btn.textContent = isCollapsed ? 'Maximizar +' : 'Minimizar −';
+      });
+      applySupCardOrder();
+    }
+
+    function toggleSupervisorCard(card, btn) {
+      const key = card.dataset.supKey;
+      const nowCollapsed = !card.classList.contains('sup-collapsed');
+      card.classList.toggle('sup-collapsed', nowCollapsed);
+      if (btn) btn.textContent = nowCollapsed ? 'Maximizar +' : 'Minimizar −';
+      const state = getSupCollapseState();
+      state[key] = nowCollapsed;
+      saveSupCollapseState(state);
+    }
+
+    function expandAllSupervisorCards() {
+      const state = {};
+      saveSupCollapseState(state);
+      initSupervisorCollapsibleCards();
+      showToast('Todas as áreas da Supervisão foram maximizadas.');
+    }
+
+
+    const MGR_COLLAPSE_KEY = 'volkym_mgr_collapse_v1';
+
+    function getMgrCollapseState() {
+      try { return JSON.parse(localStorage.getItem(MGR_COLLAPSE_KEY) || '{}'); }
+      catch (_) { return {}; }
+    }
+
+    function saveMgrCollapseState(st) {
+      try { localStorage.setItem(MGR_COLLAPSE_KEY, JSON.stringify(st)); }
+      catch (_) {}
+    }
+
+    function initManagerCollapsibleCards() {
+      const mgrView = document.getElementById('managerView');
+      if (!mgrView) return;
+      const state = getMgrCollapseState();
+      const cards = mgrView.querySelectorAll('.card');
+      cards.forEach((card, idx) => {
+        const titleEl = card.querySelector(':scope > .card-title');
+        if (!titleEl) return;
+        const key = card.id || ('mgr_card_' + idx);
+        card.dataset.mgrKey = key;
+
+        let btn = titleEl.querySelector('.mgr-toggle-btn');
+        if (!btn) {
+          btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mgr-toggle-btn no-print';
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            toggleManagerCard(card, btn);
+          });
+          titleEl.appendChild(btn);
+          titleEl.addEventListener('click', (ev) => {
+            if (ev.target.closest('button, select, input, a, label')) return;
+            toggleManagerCard(card, btn);
+          });
+        }
+
+        const isCollapsed = !!state[key];
+        card.classList.toggle('mgr-collapsed', isCollapsed);
+        btn.textContent = isCollapsed ? 'Expandir ▼' : 'Reduzir ▲';
+      });
+    }
+
+    function toggleManagerCard(card, btn) {
+      const key = card.dataset.mgrKey;
+      const nowCollapsed = !card.classList.contains('mgr-collapsed');
+      card.classList.toggle('mgr-collapsed', nowCollapsed);
+      if (btn) btn.textContent = nowCollapsed ? 'Expandir ▼' : 'Reduzir ▲';
+      const state = getMgrCollapseState();
+      state[key] = nowCollapsed;
+      saveMgrCollapseState(state);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const saved = carregarSessaoVolkym();
+      if (saved && saved.user) {
+        isSupervisorSession = !!saved.isSupervisorSession;
+        activeStoreId = saved.activeStoreId || null;
+        loginSuccess(saved.user);
+        if (isSupervisorSession) {
+          puxarDadosSupervisaoRemoto(true);
+        }
+      }
+      initSupervisorCollapsibleCards();
+      initManagerCollapsibleCards();
+    });
+  </script>
+
   <!-- =========================================================================
        MODIFICAÇÕES v19.4 INTEGRADAS (ZERO ALTERAÇÃO EM CHAVES v6/v1 OU VOLKYM_SYNC)
        1. Formulários de adição compactados (Gestão e Supervisão)
@@ -4188,368 +4551,5 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
   })();
   </script>
 
-</body></html>`;
-      downloadBlob(new Blob([xls], { type: 'application/vnd.ms-excel' }), `estoque-${currentPeriod}.xls`);
-    }
-
-    function exportCSV() {
-      if (!activeStoreId) return showToast('Selecione uma loja.');
-      const exitTypes = getExitTypes();
-      let csv = ['Periodo', 'Categoria', 'Armacao', 'Inicial', 'Adicao', ...exitTypes.map(e => e.label), 'Total Saidas', 'Em Loja'].join(';') + '\n';
-      getCategories().forEach(cat => {
-        cat.items.forEach(item => {
-          const st = getItemStats(activeStoreId, cat.id, item, currentPeriod);
-          csv += [currentPeriod, cat.label, item, st.initial, st.entrada, ...exitTypes.map(e => st.exits[e.id] || 0), st.totalExits, st.current].join(';') + '\n';
-        });
-      });
-      downloadBlob(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }), `estoque-${currentPeriod}.csv`);
-    }
-
-    function exportBackup() {
-      const data = {
-        users: getUsers(),
-        storeData: getAllStoreData(),
-        categories: getCategories(),
-        exitTypes: getExitTypes(),
-        consultants: getConsultants(),
-        auditLogs: getAuditLogs(),
-        exportedAt: new Date().toISOString()
-      };
-      downloadBlob(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }), 'backup-estoque-otica-v6.json');
-    }
-
-    function importBackup(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        try {
-          const data = JSON.parse(ev.target.result);
-          if (Array.isArray(data.users)) saveUsers(data.users);
-          if (data.storeData && typeof data.storeData === 'object') saveAllStoreData(data.storeData);
-          if (Array.isArray(data.categories)) saveCategories(data.categories);
-          if (Array.isArray(data.exitTypes)) saveExitTypes(data.exitTypes);
-          if (Array.isArray(data.consultants)) saveConsultants(data.consultants);
-          if (Array.isArray(data.auditLogs)) saveAuditLogs(data.auditLogs);
-          renderSupervisor();
-          showToast('Backup restaurado com sucesso!');
-        } catch {
-          showToast('Arquivo de backup inválido.');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function sendEmail() {
-      if (!activeStoreId) return showToast('Selecione uma loja.');
-      let email = localStorage.getItem(STORAGE_KEYS.supEmail) || '';
-      email = prompt('Informe o e-mail da Supervisão:', email);
-      if (!email) return;
-      localStorage.setItem(STORAGE_KEYS.supEmail, email);
-      const storeName = getStoreNameById(activeStoreId);
-      const gs = getGoalSummary(activeStoreId);
-      const exitTypes = getExitTypes();
-      let body = `${storeName} — ${document.getElementById('periodReportHeading').textContent} (${new Date().toLocaleString('pt-BR')})\n`;
-      body += `Meta: ${formatBRL(gs.goal)} | Abatido: ${formatBRL(gs.used)} | Saldo: ${formatBRL(gs.remaining)}\n\n`;
-      getCategories().forEach(cat => {
-        body += `=== ${cat.label} ===\n`;
-        cat.items.forEach(item => {
-          const st = getItemStats(activeStoreId, cat.id, item, currentPeriod);
-          const exitsTxt = exitTypes.map(e => `${e.label}:${st.exits[e.id] || 0}`).join(' ');
-          body += `${item}: Inic ${st.initial} | +${st.entrada} | Saídas ${st.totalExits} (${exitsTxt}) | Em Loja: ${st.current}\n`;
-        });
-        body += '\n';
-      });
-      window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent('Relatório de Estoque e Metas — ' + storeName)}&body=${encodeURIComponent(body)}`;
-    }
-
-    function changeSupervisorPin() {
-      const newPin = prompt('Digite a nova senha de 4 dígitos para a Supervisão:');
-      if (!newPin || !/^\d{4}$/.test(newPin)) return showToast('A senha deve ter exatamente 4 dígitos.');
-      localStorage.setItem(STORAGE_KEYS.supPin, newPin);
-      showToast('Senha da supervisão atualizada!');
-    }
-
-    function saveChangesManual() {
-      saveUsers(getUsers());
-      saveAllStoreData(getAllStoreData());
-      saveCategories(getCategories());
-      saveExitTypes(getExitTypes());
-      saveConsultants(getConsultants());
-      saveAuditLogs(getAuditLogs());
-      if (isSupervisorSession) renderSupervisor();
-      else if (activeStoreId) renderManager();
-      showToast('Todas as alterações foram salvas com sucesso!');
-    }
-
-    function downloadBlob(blob, filename) {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(a.href);
-    }
-    const SUP_COLLAPSE_KEY = 'volkym_sup_collapse_v1';
-
-    function getSupCollapseState() {
-      try { return JSON.parse(localStorage.getItem(SUP_COLLAPSE_KEY) || '{}'); }
-      catch (_) { return {}; }
-    }
-
-    function saveSupCollapseState(st) {
-      try { localStorage.setItem(SUP_COLLAPSE_KEY, JSON.stringify(st)); }
-      catch (_) {}
-    }
-
-
-    const SUP_ORDER_KEY = 'volkym_sup_card_order_v1';
-
-    function getSupCardOrder() {
-      try { return JSON.parse(localStorage.getItem(SUP_ORDER_KEY) || '[]'); }
-      catch (_) { return []; }
-    }
-
-    function saveSupCardOrder(order) {
-      try { localStorage.setItem(SUP_ORDER_KEY, JSON.stringify(order)); }
-      catch (_) {}
-    }
-
-    function applySupCardOrder() {
-      const supView = document.getElementById('supervisorView');
-      if (!supView) return;
-      const order = getSupCardOrder();
-      if (!order.length) return;
-      const cards = Array.from(supView.querySelectorAll(':scope > .card'));
-      const map = {};
-      cards.forEach(c => { if (c.dataset.supKey) map[c.dataset.supKey] = c; });
-      order.forEach(k => {
-        if (map[k]) supView.appendChild(map[k]);
-      });
-    }
-
-    let draggedSupCard = null;
-
-    function persistCurrentSupCardOrder() {
-      const supView = document.getElementById('supervisorView');
-      if (!supView) return;
-      const nextOrder = Array.from(supView.querySelectorAll(':scope > .card')).map(c => c.dataset.supKey);
-      saveSupCardOrder(nextOrder);
-    }
-
-    function attachDragAndDropHandlers(card, handle) {
-      if (handle.dataset.dndReady) return;
-      handle.dataset.dndReady = '1';
-
-      // Desktop HTML5 Drag & Drop (initiated only from the handle)
-      handle.addEventListener('mousedown', () => { card.setAttribute('draggable', 'true'); });
-      handle.addEventListener('mouseup', () => { card.removeAttribute('draggable'); });
-
-      card.addEventListener('dragstart', (ev) => {
-        draggedSupCard = card;
-        card.classList.add('sup-dragging');
-        ev.dataTransfer.effectAllowed = 'move';
-        ev.dataTransfer.setData('text/plain', card.dataset.supKey || '');
-      });
-
-      card.addEventListener('dragend', () => {
-        card.classList.remove('sup-dragging');
-        card.removeAttribute('draggable');
-        document.querySelectorAll('#supervisorView > .card').forEach(c => c.classList.remove('sup-drag-over'));
-        draggedSupCard = null;
-        persistCurrentSupCardOrder();
-      });
-
-      card.addEventListener('dragover', (ev) => {
-        if (!draggedSupCard || draggedSupCard === card) return;
-        ev.preventDefault();
-        ev.dataTransfer.dropEffect = 'move';
-        card.classList.add('sup-drag-over');
-      });
-
-      card.addEventListener('dragleave', () => {
-        card.classList.remove('sup-drag-over');
-      });
-
-      card.addEventListener('drop', (ev) => {
-        ev.preventDefault();
-        card.classList.remove('sup-drag-over');
-        if (!draggedSupCard || draggedSupCard === card) return;
-        const supView = document.getElementById('supervisorView');
-        const cards = Array.from(supView.querySelectorAll(':scope > .card'));
-        const dragIdx = cards.indexOf(draggedSupCard);
-        const dropIdx = cards.indexOf(card);
-        if (dragIdx < dropIdx) {
-          supView.insertBefore(draggedSupCard, card.nextSibling);
-        } else {
-          supView.insertBefore(draggedSupCard, card);
-        }
-        persistCurrentSupCardOrder();
-      });
-
-      // Mobile / Touch support (hold & drag handle)
-      handle.addEventListener('touchstart', () => {
-        draggedSupCard = card;
-        card.classList.add('sup-dragging');
-      }, { passive: true });
-
-      handle.addEventListener('touchmove', (ev) => {
-        if (!draggedSupCard) return;
-        const touch = ev.touches[0];
-        if (!touch) return;
-        ev.preventDefault();
-        const supView = document.getElementById('supervisorView');
-        const elem = document.elementFromPoint(touch.clientX, touch.clientY);
-        const targetCard = elem ? elem.closest('#supervisorView > .card') : null;
-        if (targetCard && targetCard !== draggedSupCard) {
-          const rect = targetCard.getBoundingClientRect();
-          const insertAfter = touch.clientY > rect.top + rect.height / 2;
-          supView.insertBefore(draggedSupCard, insertAfter ? targetCard.nextSibling : targetCard);
-        }
-      }, { passive: false });
-
-      handle.addEventListener('touchend', () => {
-        if (!draggedSupCard) return;
-        draggedSupCard.classList.remove('sup-dragging');
-        draggedSupCard = null;
-        persistCurrentSupCardOrder();
-      });
-    }
-
-    function initSupervisorCollapsibleCards() {
-      const supView = document.getElementById('supervisorView');
-      if (!supView) return;
-      const state = getSupCollapseState();
-      const cards = supView.querySelectorAll(':scope > .card');
-      cards.forEach((card, idx) => {
-        const titleEl = card.querySelector(':scope > .card-title');
-        if (!titleEl) return;
-        const key = card.id || ('sup_card_' + idx);
-        card.dataset.supKey = key;
-
-        // Remove old arrow buttons if present
-        titleEl.querySelectorAll('.sup-move-btn').forEach(b => b.remove());
-
-        let handle = titleEl.querySelector('.sup-drag-handle');
-        if (!handle) {
-          handle = document.createElement('span');
-          handle.className = 'sup-drag-handle no-print';
-          handle.title = 'Segure e arraste para reordenar';
-          handle.setAttribute('aria-label', 'Segure e arraste para reordenar');
-          handle.innerHTML = '&#9776;'; // ≡ YouTube-style drag icon
-          handle.addEventListener('click', (ev) => ev.stopPropagation());
-          titleEl.insertBefore(handle, titleEl.firstChild);
-        }
-        attachDragAndDropHandlers(card, handle);
-
-        let btn = titleEl.querySelector('.sup-toggle-btn');
-        if (!btn) {
-          btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'sup-toggle-btn no-print';
-          btn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            toggleSupervisorCard(card, btn);
-          });
-          titleEl.appendChild(btn);
-          titleEl.addEventListener('click', (ev) => {
-            if (ev.target.closest('button, select, input, a, label')) return;
-            toggleSupervisorCard(card, btn);
-          });
-        }
-
-        const isCollapsed = !!state[key];
-        card.classList.toggle('sup-collapsed', isCollapsed);
-        btn.textContent = isCollapsed ? 'Maximizar +' : 'Minimizar −';
-      });
-      applySupCardOrder();
-    }
-
-    function toggleSupervisorCard(card, btn) {
-      const key = card.dataset.supKey;
-      const nowCollapsed = !card.classList.contains('sup-collapsed');
-      card.classList.toggle('sup-collapsed', nowCollapsed);
-      if (btn) btn.textContent = nowCollapsed ? 'Maximizar +' : 'Minimizar −';
-      const state = getSupCollapseState();
-      state[key] = nowCollapsed;
-      saveSupCollapseState(state);
-    }
-
-    function expandAllSupervisorCards() {
-      const state = {};
-      saveSupCollapseState(state);
-      initSupervisorCollapsibleCards();
-      showToast('Todas as áreas da Supervisão foram maximizadas.');
-    }
-
-
-    const MGR_COLLAPSE_KEY = 'volkym_mgr_collapse_v1';
-
-    function getMgrCollapseState() {
-      try { return JSON.parse(localStorage.getItem(MGR_COLLAPSE_KEY) || '{}'); }
-      catch (_) { return {}; }
-    }
-
-    function saveMgrCollapseState(st) {
-      try { localStorage.setItem(MGR_COLLAPSE_KEY, JSON.stringify(st)); }
-      catch (_) {}
-    }
-
-    function initManagerCollapsibleCards() {
-      const mgrView = document.getElementById('managerView');
-      if (!mgrView) return;
-      const state = getMgrCollapseState();
-      const cards = mgrView.querySelectorAll('.card');
-      cards.forEach((card, idx) => {
-        const titleEl = card.querySelector(':scope > .card-title');
-        if (!titleEl) return;
-        const key = card.id || ('mgr_card_' + idx);
-        card.dataset.mgrKey = key;
-
-        let btn = titleEl.querySelector('.mgr-toggle-btn');
-        if (!btn) {
-          btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'mgr-toggle-btn no-print';
-          btn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            toggleManagerCard(card, btn);
-          });
-          titleEl.appendChild(btn);
-          titleEl.addEventListener('click', (ev) => {
-            if (ev.target.closest('button, select, input, a, label')) return;
-            toggleManagerCard(card, btn);
-          });
-        }
-
-        const isCollapsed = !!state[key];
-        card.classList.toggle('mgr-collapsed', isCollapsed);
-        btn.textContent = isCollapsed ? 'Expandir ▼' : 'Reduzir ▲';
-      });
-    }
-
-    function toggleManagerCard(card, btn) {
-      const key = card.dataset.mgrKey;
-      const nowCollapsed = !card.classList.contains('mgr-collapsed');
-      card.classList.toggle('mgr-collapsed', nowCollapsed);
-      if (btn) btn.textContent = nowCollapsed ? 'Expandir ▼' : 'Reduzir ▲';
-      const state = getMgrCollapseState();
-      state[key] = nowCollapsed;
-      saveMgrCollapseState(state);
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      const saved = carregarSessaoVolkym();
-      if (saved && saved.user) {
-        isSupervisorSession = !!saved.isSupervisorSession;
-        activeStoreId = saved.activeStoreId || null;
-        loginSuccess(saved.user);
-        if (isSupervisorSession) {
-          puxarDadosSupervisaoRemoto(true);
-        }
-      }
-      initSupervisorCollapsibleCards();
-      initManagerCollapsibleCards();
-    });
-  </script>
 </body>
 </html>
