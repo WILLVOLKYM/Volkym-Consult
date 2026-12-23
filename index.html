@@ -847,6 +847,13 @@
             <button class="tool-btn save" onclick="saveStoreGoal()">Salvar</button>
           </div>
         </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>Estoque Mínimo de Alerta (un.)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="number" id="supStoreMinStockInput" min="0" step="1" placeholder="Ex: 20" />
+            <button class="tool-btn warn" onclick="saveStoreMinStock()">Salvar</button>
+          </div>
+        </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="tool-btn dark" onclick="openManagerArea()">Abrir Gestão desta Loja</button>
           <button class="tool-btn warn" onclick="openEditStoreModal(activeStoreId)">Editar Dados da Loja</button>
@@ -1071,7 +1078,7 @@
           <div class="kpi-sub">Negativo = necessidade de compra</div>
         </div>
         <div class="kpi-box">
-          <div class="kpi-label">Itens em Alerta (≤ 20 un.)</div>
+          <div class="kpi-label">Itens em Alerta (≤ Mín.)</div>
           <div class="kpi-val red" id="buyKpiAlert20">0 itens</div>
           <div class="kpi-sub">Estoque atingiu 20 unidades ou menos</div>
         </div>
@@ -1091,7 +1098,7 @@
               <th>Balanço (E - S)</th>
               <th>Saldo em Estoque</th>
               <th>Sugestão de Compra</th>
-              <th>Status (Alerta ≤ 20 un.)</th>
+              <th>Status (Alerta ≤ Mínimo)</th>
             </tr>
           </thead>
           <tbody id="purchaseParamBody"></tbody>
@@ -2093,12 +2100,32 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
       return all[storeId];
     }
 
+    
+    function getStoreMinStock(storeId) {
+      if (!storeId) return 20;
+      const rec = getStoreRecord(storeId);
+      const val = Number(rec.minStock);
+      return (!isNaN(val) && val >= 0) ? val : 20;
+    }
+
+    function saveStoreMinStock() {
+      if (!isSupervisorSession || !activeStoreId) return showToast('Selecione uma loja primeiro.');
+      const inp = document.getElementById('supStoreMinStockInput');
+      if (!inp) return;
+      const val = parseInt(inp.value, 10);
+      if (isNaN(val) || val < 0) return showToast('Informe um estoque mínimo válido (0 ou maior).');
+      updateStoreRecord(activeStoreId, rec => ({ ...rec, minStock: val }));
+      renderSupervisor();
+      showToast(`Estoque mínimo de ${getStoreNameById(activeStoreId)} atualizado para ${val} un.!`);
+    }
+
     function getStoreRecord(storeId) {
       const all = getAllStoreData();
       const rec = all[storeId] || {};
       return {
         subGoal: Number(rec.subGoal || 0),
         goal: Number(rec.goal || 0),
+        minStock: (rec.minStock !== undefined && rec.minStock !== null && !isNaN(Number(rec.minStock))) ? Number(rec.minStock) : 20,
         initialStock: rec.initialStock || {},
         logs: Array.isArray(rec.logs) ? rec.logs : [],
         leads: {
@@ -3461,6 +3488,8 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
       const subEl = document.getElementById('supStoreSubGoalInput');
       if (subEl) subEl.value = sRec.subGoal || '';
       document.getElementById('supStoreGoalInput').value = sRec.goal || '';
+      const minEl = document.getElementById('supStoreMinStockInput');
+      if (minEl) minEl.value = (sRec.minStock !== undefined ? sRec.minStock : 20);
     }
 
     function onSupervisorStoreChange() {
@@ -3509,6 +3538,7 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
       }
 
       const categories = getCategories();
+      const minStock = getStoreMinStock(activeStoreId);
       let totalIn = 0;
       let totalOut = 0;
       let totalSuggestedBuy = 0;
@@ -3523,7 +3553,7 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
           const said = st.totalExitsAll;
           const net = entr - said;
           const suggestedBuy = net < 0 ? Math.abs(net) : 0;
-          const hit20 = st.current <= 20;
+          const hit20 = st.current <= minStock;
 
           totalIn += entr;
           totalOut += said;
@@ -3532,13 +3562,13 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
 
           let statusHtml = '';
           if (hit20 && suggestedBuy > 0) {
-            statusHtml = `<span class="badge-buy">ALERTA ≤20 UN. • COMPRAR +${suggestedBuy}</span>`;
+            statusHtml = `<span class="badge-buy">ALERTA ≤${minStock} UN. • COMPRAR +${suggestedBuy}</span>`;
           } else if (hit20) {
-            statusHtml = `<span class="badge-buy">ALERTA: ESTOQUE ≤20 UN. (${st.current})</span>`;
+            statusHtml = `<span class="badge-buy">ALERTA: ESTOQUE ≤${minStock} UN. (${st.current})</span>`;
           } else if (suggestedBuy > 0) {
             statusHtml = `<span class="badge-buy">COMPRAR +${suggestedBuy}</span>`;
           } else {
-            statusHtml = `<span class="badge-ok">NORMAL (>20 UN. & EQUILIBRADO)</span>`;
+            statusHtml = `<span class="badge-ok">NORMAL (>${minStock} UN. & EQUILIBRADO)</span>`;
           }
 
           html += `<tr style="${hit20 ? 'background:#fff7ed;' : ''}">
@@ -3583,12 +3613,11 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
 
       const categories = getCategories();
       const exitTypes = getExitTypes();
-      const totalCols = 5 + exitTypes.length;
+      const totalCols = 4 + exitTypes.length;
 
       document.getElementById('summaryTableHead').innerHTML = `<tr>
         <th class="text-left">Armação</th>
         <th>Inicial</th>
-        <th style="background:#334155;">Contagem</th>
         <th style="background:${ENTRADA_TYPE.color};">Adição (+)</th>
         ${exitTypes.map(et => `<th style="background:${et.color};">${et.label}</th>`).join('')}
         <th>Total Saídas</th>
@@ -3621,9 +3650,6 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
               <span>${st.initial}</span>
               <button class="tool-btn sm warn no-print" style="padding:1px 5px; font-size:0.68rem; margin-left:4px;" title="Editar estoque inicial deste item" onclick="editInitialStockFromSup('${cat.id}', '${item.replace(/'/g, "\'")}')">✎</button>
             </td>
-            <td>
-              <input type="number" min="0" class="contagem-input" value="${st.initial}" title="Alterar contagem física para ajustar o Inicial" onchange="applyContagemToInitial('${cat.id}', '${item.replace(/'/g, "\'")}', this)" />
-            </td>
             <td style="background:${hexToLightBg(ENTRADA_TYPE.color)}; color:${ENTRADA_TYPE.color}; font-weight:700;">+${st.entrada}</td>
             ${exitTypes.map(et => `<td style="background:${hexToLightBg(et.color)}; color:${et.color}; font-weight:700;">${st.exits[et.id] || 0}</td>`).join('')}
             <td><strong>${st.totalExits}</strong></td>
@@ -3635,7 +3661,6 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
       html += `<tr class="total-row">
         <td class="text-left">TOTAL (${currentPeriod === 'month' ? 'MÊS COMPLETO' : currentPeriod.toUpperCase()})</td>
         <td>${totals.initial}</td>
-        <td><strong>${totals.initial}</strong></td>
         <td style="background:${hexToLightBg(ENTRADA_TYPE.color)}; color:${ENTRADA_TYPE.color}; font-weight:700;">+${totals.entrada}</td>
         ${exitTypes.map(et => `<td style="background:${hexToLightBg(et.color)}; color:${et.color}; font-weight:700;">${totals[et.id]}</td>`).join('')}
         <td>${totals.totalExits}</td>
@@ -3699,14 +3724,14 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
         cats.forEach(c => c.items.forEach(it => {
           const st = getItemStats(activeStoreId, c.id, it, 'month');
           tItems += 1;
-          if (st.current <= 20) alertItems += 1;
+          if (st.current <= getStoreMinStock(activeStoreId)) alertItems += 1;
           tOut += st.totalExitsAll;
           tSupply += (st.initial + st.totalEntradaAll);
         }));
         const giroPct = tSupply > 0 ? ((tOut / tSupply) * 100).toFixed(1).replace('.', ',') : '0,0';
         const alertPct = tItems > 0 ? ((alertItems / tItems) * 100).toFixed(1).replace('.', ',') : '0,0';
         document.getElementById('supKpiStockPct').textContent = `${giroPct}% / ${alertPct}%`;
-        document.getElementById('supKpiStockPctSub').textContent = `Giro • ${alertItems}/${tItems} itens ≤ 20 un.`;
+        document.getElementById('supKpiStockPctSub').textContent = `Giro • ${alertItems}/${tItems} itens ≤ ${getStoreMinStock(activeStoreId)} un.`;
       } else {
         document.getElementById('supKpiGoal').textContent = formatBRL(0);
         document.getElementById('supKpiUsed').textContent = formatBRL(0);
@@ -4547,6 +4572,227 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
 
     window.addEventListener('DOMContentLoaded', function() {
       setTimeout(injectSupUsersBox, 300);
+    });
+  })();
+  </script>
+
+
+  <!-- v19.5: Drag & Drop Gestão (touch+desktop) + Itens personalizáveis dentro dos cards -->
+  <style>
+    .v195-item-edit-btn {
+      background: rgba(254, 243, 199, 0.9);
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+    .v195-item-edit-btn:hover { background: #fde68a; }
+    .v195-kpi-edit-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.65rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .kpi-box { position: relative; }
+  </style>
+  <script>
+  (function() {
+    const V195_MGR_ORDER_KEY = 'volkym_mgr_card_order_v1';
+    const V195_ITEM_LABELS_KEY = 'otica_custom_item_labels_v1';
+
+    function getCustomLabels() {
+      try { return JSON.parse(localStorage.getItem(V195_ITEM_LABELS_KEY) || '{}'); }
+      catch (_) { return {}; }
+    }
+    function saveCustomLabels(m) {
+      localStorage.setItem(V195_ITEM_LABELS_KEY, JSON.stringify(m));
+    }
+    function actorName() {
+      if (typeof currentUser !== 'undefined' && currentUser && currentUser.name) return currentUser.name;
+      return (typeof isSupervisorSession !== 'undefined' && isSupervisorSession) ? 'Supervisão' : 'Gestor';
+    }
+    function logItemAudit(title, before, after) {
+      if (typeof getAuditLogs !== 'function' || typeof saveAuditLogs !== 'function') return;
+      const audits = getAuditLogs();
+      audits.unshift({
+        id: Date.now(),
+        editedAt: new Date().toLocaleString('pt-BR'),
+        storeName: (typeof activeStoreId !== 'undefined' && activeStoreId && typeof getStoreNameById === 'function')
+          ? getStoreNameById(activeStoreId) : 'Geral',
+        originalTimestamp: title,
+        originalUser: actorName(),
+        before: before || '-',
+        after: after || '-',
+        reason: 'Personalização de item do card por ' + actorName()
+      });
+      saveAuditLogs(audits);
+    }
+
+    // Apply custom labels to KPI labels & persist
+    function decorateEditableKpiItems(root) {
+      if (!root) return;
+      const labels = getCustomLabels();
+      root.querySelectorAll('.kpi-box').forEach((box, idx) => {
+        const lbl = box.querySelector('.kpi-label');
+        if (!lbl) return;
+        const valEl = box.querySelector('.kpi-val');
+        const key = (valEl && valEl.id) ? ('kpi_' + valEl.id) : ('kpi_' + root.id + '_' + idx);
+        if (labels[key]) lbl.textContent = labels[key];
+
+        if (!box.querySelector('.v195-kpi-edit-btn') && typeof isSupervisorSession !== 'undefined' && isSupervisorSession) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'v195-kpi-edit-btn no-print';
+          btn.title = 'Editar nome deste item';
+          btn.textContent = '✎';
+          btn.addEventListener('click', (ev) => {
+            ev.stopPropagation();
+            const cur = lbl.textContent.trim();
+            const next = prompt('Personalizar nome deste item do card:', cur);
+            if (!next || next.trim() === cur) return;
+            const clean = next.trim();
+            const all = getCustomLabels();
+            all[key] = clean;
+            saveCustomLabels(all);
+            lbl.textContent = clean;
+            logItemAudit('Edição Item de Card', cur, clean);
+            showToast('Item atualizado!');
+          });
+          box.appendChild(btn);
+        }
+      });
+    }
+
+    // Reliable Touch + Mouse Drag & Drop for Manager View (Supervisor only)
+    let mgrDragCard = null;
+    function getMgrCardsList() {
+      const mgrView = document.getElementById('managerView');
+      if (!mgrView) return [];
+      return Array.from(mgrView.querySelectorAll(':scope > .card'));
+    }
+    function saveMgrOrder() {
+      const cards = getMgrCardsList();
+      const order = cards.map(c => c.dataset.mgrKey).filter(Boolean);
+      localStorage.setItem(V195_MGR_ORDER_KEY, JSON.stringify(order));
+    }
+    function attachReliableMgrDnd(card, handle) {
+      if (handle.dataset.v195Dnd) return;
+      handle.dataset.v195Dnd = '1';
+
+      // Desktop HTML5 Drag & Drop
+      handle.addEventListener('mousedown', () => {
+        if (typeof isSupervisorSession !== 'undefined' && isSupervisorSession) {
+          card.setAttribute('draggable', 'true');
+        }
+      });
+      handle.addEventListener('mouseup', () => card.removeAttribute('draggable'));
+
+      card.addEventListener('dragstart', (ev) => {
+        if (typeof isSupervisorSession === 'undefined' || !isSupervisorSession) {
+          ev.preventDefault(); return;
+        }
+        mgrDragCard = card;
+        card.classList.add('v194-dragging');
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', card.dataset.mgrKey || '');
+      });
+      card.addEventListener('dragend', () => {
+        card.classList.remove('v194-dragging');
+        card.removeAttribute('draggable');
+        document.querySelectorAll('#managerView > .card').forEach(c => c.classList.remove('v194-drag-over'));
+        if (mgrDragCard) saveMgrOrder();
+        mgrDragCard = null;
+      });
+      card.addEventListener('dragover', (ev) => {
+        if (!mgrDragCard || mgrDragCard === card) return;
+        ev.preventDefault();
+        card.classList.add('v194-drag-over');
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('v194-drag-over'));
+      card.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        card.classList.remove('v194-drag-over');
+        if (!mgrDragCard || mgrDragCard === card) return;
+        const mgrView = document.getElementById('managerView');
+        const cards = getMgrCardsList();
+        if (cards.indexOf(mgrDragCard) < cards.indexOf(card)) {
+          mgrView.insertBefore(mgrDragCard, card.nextSibling);
+        } else {
+          mgrView.insertBefore(mgrDragCard, card);
+        }
+        saveMgrOrder();
+      });
+
+      // Mobile Touch Drag & Drop
+      handle.addEventListener('touchstart', () => {
+        if (typeof isSupervisorSession === 'undefined' || !isSupervisorSession) return;
+        mgrDragCard = card;
+        card.classList.add('v194-dragging');
+      }, { passive: true });
+      handle.addEventListener('touchmove', (ev) => {
+        if (!mgrDragCard) return;
+        const touch = ev.touches[0];
+        if (!touch) return;
+        ev.preventDefault();
+        const mgrView = document.getElementById('managerView');
+        const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+        const targetCard = elem ? elem.closest('#managerView > .card') : null;
+        if (targetCard && targetCard !== mgrDragCard) {
+          const rect = targetCard.getBoundingClientRect();
+          const insertAfter = touch.clientY > rect.top + rect.height / 2;
+          mgrView.insertBefore(mgrDragCard, insertAfter ? targetCard.nextSibling : targetCard);
+        }
+      }, { passive: false });
+      handle.addEventListener('touchend', () => {
+        if (!mgrDragCard) return;
+        mgrDragCard.classList.remove('v194-dragging');
+        saveMgrOrder();
+        mgrDragCard = null;
+      });
+    }
+
+    // Wrap renderManager & renderSupervisor to apply KPI item customization + reliable DnD
+    if (typeof initManagerCollapsibleCards === 'function') {
+      const prevMgr = initManagerCollapsibleCards;
+      window.initManagerCollapsibleCards = function() {
+        prevMgr();
+        const mgrView = document.getElementById('managerView');
+        if (!mgrView) return;
+        mgrView.querySelectorAll(':scope > .card').forEach((card, idx) => {
+          const key = card.dataset.mgrKey || card.id || ('mgr_card_' + idx);
+          card.dataset.mgrKey = key;
+          const handle = card.querySelector('.mgr-drag-handle');
+          if (handle) attachReliableMgrDnd(card, handle);
+        });
+        decorateEditableKpiItems(mgrView);
+      };
+    }
+
+    if (typeof initSupervisorCollapsibleCards === 'function') {
+      const prevSup = initSupervisorCollapsibleCards;
+      window.initSupervisorCollapsibleCards = function() {
+        prevSup();
+        decorateEditableKpiItems(document.getElementById('supervisorView'));
+      };
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setTimeout(() => {
+        decorateEditableKpiItems(document.getElementById('managerView'));
+        decorateEditableKpiItems(document.getElementById('supervisorView'));
+      }, 400);
     });
   })();
   </script>
