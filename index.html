@@ -423,10 +423,6 @@
       background: #0284c7; color: #fff; padding: 2px 7px; border-radius: 999px;
       font-size: 0.68rem; font-weight: 700; white-space: nowrap; display: inline-block;
     }
-    .contagem-input {
-      width: 68px; padding: 4px 6px; border: 1px solid #94a3b8; border-radius: 6px;
-      text-align: center; font-weight: 700; font-size: 0.82rem; background: #fff;
-    }
   </style>
 </head>
 <body>
@@ -1628,72 +1624,6 @@
       document.getElementById('mgrResObs').value = '';
       renderManager();
       showToast(`Reserva (${resType}) criada para ${clientName}!`);
-    }
-
-    function applyContagemToInitial(catId, itemName, inputEl) {
-      if (!isSupervisorSession || !activeStoreId) return;
-      const newCount = parseInt(inputEl.value, 10);
-      if (isNaN(newCount) || newCount < 0) {
-        showToast('Informe um número válido (0 ou maior).');
-        renderSummaryTable();
-        return;
-      }
-      const st = getItemStats(activeStoreId, catId, itemName, currentPeriod);
-      const oldInit = Number(st.initial || 0);
-      const diff = newCount - oldInit;
-      if (diff === 0) return;
-
-      const reason = prompt(`Ajuste de Contagem para "${itemName}" (${catId}):
-Inicial anterior: ${oldInit} → Nova Contagem: ${newCount} (Diferença: ${diff > 0 ? '+' : ''}${diff})
-
-Justificativa (opcional):`, 'Ajuste por contagem física em loja');
-      if (reason === null) {
-        renderSummaryTable();
-        return;
-      }
-
-      const now = new Date();
-      const nowMs = Date.now();
-      const dateStr = now.toLocaleString('pt-BR');
-      const quinzena = getQuinzenaFromDate(now);
-
-      updateStoreRecord(activeStoreId, rec => {
-        const nextInitial = { ...(rec.initialStock || {}) };
-        nextInitial[itemKey(catId, itemName)] = newCount;
-        const logEntry = {
-          id: nowMs,
-          createdAt: nowMs,
-          timestamp: dateStr,
-          quinzena,
-          category: catId,
-          item: itemName,
-          type: 'entrada',
-          typeLabel: diff > 0 ? 'Ajuste Contagem (+)' : 'Ajuste Contagem (-)',
-          qty: Math.abs(diff),
-          stockQty: 0, // Já refletido no estoque inicial para não duplicar
-          amount: 0,
-          goalAmount: 0,
-          consultant: '',
-          obs: `Contagem ajustou Inicial de ${oldInit} → ${newCount} (${diff > 0 ? '+' : ''}${diff}) | ${reason || 'Sem justificativa'}`,
-          user: 'Supervisão (contagem)'
-        };
-        return { ...rec, initialStock: nextInitial, logs: [logEntry, ...rec.logs] };
-      });
-
-      const audits = getAuditLogs();
-      audits.unshift({
-        id: nowMs + 1,
-        editedAt: dateStr,
-        storeName: getStoreNameById(activeStoreId),
-        originalTimestamp: 'Contagem (Relatório Quinzenal)',
-        originalUser: 'Supervisão',
-        before: `${catId}/${itemName} • Inicial: ${oldInit}`,
-        after: `${catId}/${itemName} • Inicial: ${newCount} (${diff > 0 ? '+' : ''}${diff})`,
-        reason: reason || 'Ajuste por contagem física em loja'
-      });
-      saveAuditLogs(audits);
-      renderSupervisor();
-      showToast(`Contagem aplicada! Inicial de "${itemName}" ajustado de ${oldInit} para ${newCount}.`);
     }
 
     function getReservaDeadlineInfo(log) {
@@ -3583,12 +3513,11 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
 
       const categories = getCategories();
       const exitTypes = getExitTypes();
-      const totalCols = 5 + exitTypes.length;
+      const totalCols = 4 + exitTypes.length;
 
       document.getElementById('summaryTableHead').innerHTML = `<tr>
         <th class="text-left">Armação</th>
         <th>Inicial</th>
-        <th style="background:#334155;">Contagem</th>
         <th style="background:${ENTRADA_TYPE.color};">Adição (+)</th>
         ${exitTypes.map(et => `<th style="background:${et.color};">${et.label}</th>`).join('')}
         <th>Total Saídas</th>
@@ -3635,7 +3564,6 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
       html += `<tr class="total-row">
         <td class="text-left">TOTAL (${currentPeriod === 'month' ? 'MÊS COMPLETO' : currentPeriod.toUpperCase()})</td>
         <td>${totals.initial}</td>
-        <td><strong>${totals.initial}</strong></td>
         <td style="background:${hexToLightBg(ENTRADA_TYPE.color)}; color:${ENTRADA_TYPE.color}; font-weight:700;">+${totals.entrada}</td>
         ${exitTypes.map(et => `<td style="background:${hexToLightBg(et.color)}; color:${et.color}; font-weight:700;">${totals[et.id]}</td>`).join('')}
         <td>${totals.totalExits}</td>
