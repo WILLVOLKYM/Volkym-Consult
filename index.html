@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Controle de Estoque e Metas — Ótica v18</title>
+  <title>Controle de Estoque e Metas — Ótica v19</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -383,19 +383,38 @@
       margin-bottom: 0;
     }
 
-    .sup-move-btn {
+    .sup-drag-handle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      color: #64748b;
+      cursor: grab;
+      border-radius: 6px;
+      margin-right: 8px;
+      font-size: 1.15rem;
+      line-height: 1;
+      user-select: none;
+      touch-action: none;
+      flex-shrink: 0;
+      transition: background 0.15s, color 0.15s;
+    }
+    .sup-drag-handle:hover {
       background: #e2e8f0;
       color: var(--primary);
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 3px 7px;
-      font-size: 0.74rem;
-      font-weight: 800;
-      cursor: pointer;
-      margin-left: 4px;
-      line-height: 1.2;
     }
-    .sup-move-btn:hover { background: #cbd5e1; }
+    .sup-drag-handle:active {
+      cursor: grabbing;
+    }
+    #supervisorView > .card.sup-dragging {
+      opacity: 0.6;
+      border: 2px dashed #2563eb;
+      box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2);
+    }
+    #supervisorView > .card.sup-drag-over {
+      border-top: 3px solid #2563eb;
+    }
     .badge-res-social {
       background: #7c3aed; color: #fff; padding: 2px 7px; border-radius: 999px;
       font-size: 0.68rem; font-weight: 700; white-space: nowrap; display: inline-block;
@@ -3940,21 +3959,92 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
       });
     }
 
-    function moveSupCard(card, direction) {
+    let draggedSupCard = null;
+
+    function persistCurrentSupCardOrder() {
       const supView = document.getElementById('supervisorView');
       if (!supView) return;
-      const cards = Array.from(supView.querySelectorAll(':scope > .card'));
-      const idx = cards.indexOf(card);
-      if (idx === -1) return;
-      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
-      if (targetIdx < 0 || targetIdx >= cards.length) return;
-      if (direction === 'up') {
-        supView.insertBefore(card, cards[targetIdx]);
-      } else {
-        supView.insertBefore(cards[targetIdx], card);
-      }
       const nextOrder = Array.from(supView.querySelectorAll(':scope > .card')).map(c => c.dataset.supKey);
       saveSupCardOrder(nextOrder);
+    }
+
+    function attachDragAndDropHandlers(card, handle) {
+      if (handle.dataset.dndReady) return;
+      handle.dataset.dndReady = '1';
+
+      // Desktop HTML5 Drag & Drop (initiated only from the handle)
+      handle.addEventListener('mousedown', () => { card.setAttribute('draggable', 'true'); });
+      handle.addEventListener('mouseup', () => { card.removeAttribute('draggable'); });
+
+      card.addEventListener('dragstart', (ev) => {
+        draggedSupCard = card;
+        card.classList.add('sup-dragging');
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', card.dataset.supKey || '');
+      });
+
+      card.addEventListener('dragend', () => {
+        card.classList.remove('sup-dragging');
+        card.removeAttribute('draggable');
+        document.querySelectorAll('#supervisorView > .card').forEach(c => c.classList.remove('sup-drag-over'));
+        draggedSupCard = null;
+        persistCurrentSupCardOrder();
+      });
+
+      card.addEventListener('dragover', (ev) => {
+        if (!draggedSupCard || draggedSupCard === card) return;
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = 'move';
+        card.classList.add('sup-drag-over');
+      });
+
+      card.addEventListener('dragleave', () => {
+        card.classList.remove('sup-drag-over');
+      });
+
+      card.addEventListener('drop', (ev) => {
+        ev.preventDefault();
+        card.classList.remove('sup-drag-over');
+        if (!draggedSupCard || draggedSupCard === card) return;
+        const supView = document.getElementById('supervisorView');
+        const cards = Array.from(supView.querySelectorAll(':scope > .card'));
+        const dragIdx = cards.indexOf(draggedSupCard);
+        const dropIdx = cards.indexOf(card);
+        if (dragIdx < dropIdx) {
+          supView.insertBefore(draggedSupCard, card.nextSibling);
+        } else {
+          supView.insertBefore(draggedSupCard, card);
+        }
+        persistCurrentSupCardOrder();
+      });
+
+      // Mobile / Touch support (hold & drag handle)
+      handle.addEventListener('touchstart', () => {
+        draggedSupCard = card;
+        card.classList.add('sup-dragging');
+      }, { passive: true });
+
+      handle.addEventListener('touchmove', (ev) => {
+        if (!draggedSupCard) return;
+        const touch = ev.touches[0];
+        if (!touch) return;
+        ev.preventDefault();
+        const supView = document.getElementById('supervisorView');
+        const elem = document.elementFromPoint(touch.clientX, touch.clientY);
+        const targetCard = elem ? elem.closest('#supervisorView > .card') : null;
+        if (targetCard && targetCard !== draggedSupCard) {
+          const rect = targetCard.getBoundingClientRect();
+          const insertAfter = touch.clientY > rect.top + rect.height / 2;
+          supView.insertBefore(draggedSupCard, insertAfter ? targetCard.nextSibling : targetCard);
+        }
+      }, { passive: false });
+
+      handle.addEventListener('touchend', () => {
+        if (!draggedSupCard) return;
+        draggedSupCard.classList.remove('sup-dragging');
+        draggedSupCard = null;
+        persistCurrentSupCardOrder();
+      });
     }
 
     function initSupervisorCollapsibleCards() {
@@ -3968,33 +4058,20 @@ Justificativa (opcional):`, 'Ajuste por contagem física em loja');
         const key = card.id || ('sup_card_' + idx);
         card.dataset.supKey = key;
 
-        let btnUp = titleEl.querySelector('.sup-move-up');
-        if (!btnUp) {
-          btnUp = document.createElement('button');
-          btnUp.type = 'button';
-          btnUp.className = 'sup-move-btn sup-move-up no-print';
-          btnUp.title = 'Mover card para cima';
-          btnUp.textContent = '↑';
-          btnUp.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            moveSupCard(card, 'up');
-          });
-          titleEl.appendChild(btnUp);
-        }
+        // Remove old arrow buttons if present
+        titleEl.querySelectorAll('.sup-move-btn').forEach(b => b.remove());
 
-        let btnDown = titleEl.querySelector('.sup-move-down');
-        if (!btnDown) {
-          btnDown = document.createElement('button');
-          btnDown.type = 'button';
-          btnDown.className = 'sup-move-btn sup-move-down no-print';
-          btnDown.title = 'Mover card para baixo';
-          btnDown.textContent = '↓';
-          btnDown.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            moveSupCard(card, 'down');
-          });
-          titleEl.appendChild(btnDown);
+        let handle = titleEl.querySelector('.sup-drag-handle');
+        if (!handle) {
+          handle = document.createElement('span');
+          handle.className = 'sup-drag-handle no-print';
+          handle.title = 'Segure e arraste para reordenar';
+          handle.setAttribute('aria-label', 'Segure e arraste para reordenar');
+          handle.innerHTML = '&#9776;'; // ≡ YouTube-style drag icon
+          handle.addEventListener('click', (ev) => ev.stopPropagation());
+          titleEl.insertBefore(handle, titleEl.firstChild);
         }
+        attachDragAndDropHandlers(card, handle);
 
         let btn = titleEl.querySelector('.sup-toggle-btn');
         if (!btn) {
