@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volkym Gestão — Estoque e Metas v23.6</title>
+  <title>Volkym Gestão — Estoque e Metas v23.7</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -673,7 +673,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.6</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.7</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -935,6 +935,14 @@
           <div class="kpi-val" id="mgrKpiGoalPctBox">0,0%</div>
           <div class="kpi-sub">Referência da loja</div>
         </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;">
+        <strong style="font-size:0.82rem;">Consultores desta loja:</strong>
+        <span id="mgrStoreConsultants" style="display:inline-flex;flex-wrap:wrap;gap:6px;"></span>
+        <span style="display:inline-flex;gap:6px;margin-left:auto;">
+          <input id="mgrNewConsultant" placeholder="Nome do consultor" style="padding:6px 9px;border-radius:8px;border:1px solid var(--border);font-size:0.82rem;">
+          <button class="tool-btn save" onclick="addStoreConsultant()">Registrar</button>
+        </span>
       </div>
       <div class="table-wrap" style="margin-top:10px;">
         <table>
@@ -2254,6 +2262,31 @@
       safeSetStorage(STORAGE_KEYS.consultants, list);
       if (!silent) markGlobalDirty();
     }
+    // v23.7 — consultores registrados por loja (ranking e venda só da própria loja)
+    function getStoreConsultants(storeId) {
+      const rec = storeId ? getStoreRecord(storeId) : null;
+      return (rec && Array.isArray(rec.consultants)) ? rec.consultants.map(x => String(x || '').trim()).filter(Boolean) : [];
+    }
+    function consultantOptionsForStore(storeId) {
+      const own = getStoreConsultants(storeId);
+      return own.length ? own : getConsultants();
+    }
+    function addStoreConsultant() {
+      const inp = document.getElementById('mgrNewConsultant');
+      const name = (inp ? inp.value : '').trim();
+      if (!name) return showToast('Informe o nome do consultor.');
+      const own = getStoreConsultants(activeStoreId);
+      if (own.some(c => c.toLowerCase() === name.toLowerCase())) return showToast('Consultor já registrado nesta loja.');
+      updateStoreRecord(activeStoreId, r => ({ ...r, consultants: [...own, name] }));
+      if (inp) inp.value = '';
+      renderManagerSalesMetrics();
+      showToast('Consultor ' + name + ' registrado nesta loja.');
+    }
+    function removeStoreConsultant(name) {
+      if (!confirm('Remover ' + name + ' dos consultores desta loja? O histórico de vendas dele é mantido.')) return;
+      updateStoreRecord(activeStoreId, r => ({ ...r, consultants: getStoreConsultants(activeStoreId).filter(c => c !== name) }));
+      renderManagerSalesMetrics();
+    }
 
     let currentUser = null;
     let isSupervisorSession = false;
@@ -2503,7 +2536,7 @@
       if (rawPrice === null) return;
       const amount = parseMoneyBR(rawPrice);
       if (isNaN(amount) || amount <= 0) return showToast('Informe um valor válido em R$ (ex: 1.500,00).');
-      const consList = getConsultants();
+      const consList = consultantOptionsForStore(activeStoreId);
       const consultantRaw = prompt('Consultor da venda (' + consList.join(', ') + '):', consList[0] || '');
       if (consultantRaw === null) return;
       const consultant = consList.find(c => c.toLowerCase() === consultantRaw.trim().toLowerCase()) || '';
@@ -3198,6 +3231,15 @@
       }
     }
 
+    function renderStoreConsultantChips() {
+      const box = document.getElementById('mgrStoreConsultants');
+      if (!box) return;
+      const own = getStoreConsultants(activeStoreId);
+      box.innerHTML = own.length ? own.map(c =>
+        '<span style="display:inline-flex;align-items:center;gap:5px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:999px;padding:3px 6px 3px 11px;font-size:0.78rem;font-weight:700;color:#1e3a8a;">' + esc(c) +
+        '<button type="button" title="Remover" onclick="removeStoreConsultant(' + JSON.stringify(c).replace(/"/g, '&quot;') + ')" style="border:none;background:#dbeafe;border-radius:50%;width:18px;height:18px;cursor:pointer;line-height:1;color:#1d4ed8;">×</button></span>').join(' ')
+        : '<span style="font-size:0.8rem;color:var(--muted);">Nenhum consultor registrado nesta loja ainda — registre abaixo para o ranking ficar só da loja.</span>';
+    }
     function renderManagerSalesMetrics() {
       if (!activeStoreId) return;
       const pf = document.getElementById('mgrRankingPeriodFilter');
@@ -3230,12 +3272,17 @@
 
       const tbody = document.getElementById('mgrConsultantRankingBody');
       if (!tbody) return;
-      if (!logs.length) {
+      renderStoreConsultantChips();
+      const ownConsultants = getStoreConsultants(activeStoreId);
+      const ownSet = new Set(ownConsultants.map(c => c.toLowerCase()));
+      const rankedLogs = ownConsultants.length ? logs.filter(l => ownSet.has(String(l.consultant || '').trim().toLowerCase())) : logs;
+      if (!rankedLogs.length && !ownConsultants.length) {
         tbody.innerHTML = '<tr><td colspan="6" style="color:#64748b; padding:14px;">Nenhuma venda registrada neste período.</td></tr>';
         return;
       }
       const map = {};
-      logs.forEach(l => {
+      ownConsultants.forEach(c => { map[c] = { name: c, qty: 0, total: 0 }; });
+      rankedLogs.forEach(l => {
         const key = (l.consultant && l.consultant.trim()) ? l.consultant.trim() : 'Não informado';
         if (!map[key]) map[key] = { name: key, qty: 0, total: 0 };
         map[key].qty += Number(l.stockQty !== undefined ? l.stockQty : (l.qty || 0));
@@ -3434,7 +3481,7 @@
       const multiSection = document.getElementById('modalMultiSaleSection');
       const qtyGroup = document.getElementById('modalQtyGroup');
       if (isSale) {
-        const consList = getConsultants();
+        const consList = consultantOptionsForStore(activeStoreId);
         consSel.innerHTML = '<option value="">-- Selecione o consultor --</option>' + consList.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
         consGroup.classList.remove('hidden');
         saleCart = [{ category: catId, item, qty: 1, unitPrice: 0 }];
@@ -3658,7 +3705,7 @@
       document.getElementById('editLogQty').value = log.saleGroupId ? log.stockQty : log.qty;
       document.getElementById('editLogValue').value = moneyInputValue(log.saleGroupId ? log.goalAmount : log.amount);
       const eConsSel = document.getElementById('editLogConsultant');
-      const consList = getConsultants();
+      const consList = consultantOptionsForStore(activeStoreId);
       eConsSel.innerHTML = '<option value="">-- Nenhum / Não informado --</option>' +
         consList.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('') +
         (log.consultant && !consList.includes(log.consultant) ? '<option value="' + esc(log.consultant) + '">' + esc(log.consultant) + ' (antigo)</option>' : '');
