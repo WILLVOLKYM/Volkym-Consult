@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volkym Gestão — Estoque e Metas v23.2</title>
+  <title>Volkym Gestão — Estoque e Metas v23.3</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -601,7 +601,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.2</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.3</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -1554,7 +1554,7 @@
        Mantém a estrutura Google Apps Script (GET/POST JSON).
        A chave de sincronização NÃO fica neste arquivo: é informada
        uma vez em cada aparelho e guardada só no navegador local. */
-    const APP_VERSION = '23.2.0';
+    const APP_VERSION = '23.3.0';
     const VOLKYM_SYNC = {
       endpointUrl: 'https://script.google.com/macros/s/AKfycbyhH5aZhvT-Jm4prc_wWd-Q2uJhlfJIMsa-S-D-AsaM6M-D5SnefIdud1XIm2eoTpbBmw/exec',
       sessionKey: 'volkym_v11_session',
@@ -1703,7 +1703,7 @@
       if (!key.trim()) { if (current) showToast('Chave mantida.'); return; }
       safeSetStorage(VOLKYM_SYNC.syncKeyStorage, key.trim());
       showToast('Chave salva neste aparelho. Sincronizando…');
-      pullRemote({ silent: false }).then(() => processSyncQueue());
+      pullRemote({ silent: false }).then(() => processSyncQueue(true));
     }
     function salvarSessaoVolkym(sessao) {
       const raw = JSON.stringify({ ...sessao, expiresAt: Date.now() + 12 * 60 * 60 * 1000, appVersion: APP_VERSION });
@@ -2088,11 +2088,11 @@
         else syncStoreNow(storeId);
       }, 700);
     }
-    async function processSyncQueue() {
+    async function processSyncQueue(force) {
       if (VOLKYM_SYNC.queueRunning || !navigator.onLine || !getSyncKey()) return;
       VOLKYM_SYNC.queueRunning = true;
       try {
-        const due = getSyncQueue().filter(i => !i.nextAttemptAt || i.nextAttemptAt <= Date.now());
+        const due = getSyncQueue().filter(i => force || !i.nextAttemptAt || i.nextAttemptAt <= Date.now());
         for (const item of due) {
           const res = item.storeId === VOLKYM_SYNC.globalStoreId ? await syncGlobalNow() : await syncStoreNow(item.storeId);
           if (res && res.ok) dequeueSyncItem(item.id);
@@ -2110,8 +2110,10 @@
       setSyncBadge('Sincronizando…', '#d97706');
       if (typeof isSupervisorSession !== 'undefined' && isSupervisorSession) {
         await pullRemote({ silent: true });
-        await processSyncQueue();
-        showToast('Sincronização concluída.');
+        await processSyncQueue(true);
+        const pend = getSyncQueue().length;
+        setSyncBadge(pend ? 'Pendente (' + pend + ')' : 'Nuvem OK ✓', pend ? '#d97706' : '#15803d');
+        showToast(pend ? 'Ainda há ' + pend + ' item(ns) na fila. Confira a chave de sincronização.' : 'Sincronização concluída.');
       } else if (typeof activeStoreId !== 'undefined' && activeStoreId) {
         const res = await syncStoreNow(activeStoreId);
         showToast(res && res.ok ? 'Loja sincronizada com a central.' : 'Sem conexão: alterações ficaram na fila deste aparelho.');
