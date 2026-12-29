@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volkym Gestão — Estoque e Metas v23.5</title>
+  <title>Volkym Gestão — Estoque e Metas v23.6</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -663,12 +663,17 @@
     .mgr-drag-handle:hover, .sup-drag-handle:hover { background: #bfdbfe; color: #0a2a6b; }
     #mgrHistoryCard { border-top: 4px solid #2563eb; }
     .mgr-drag-bar { color: #0a2a6b; }
+  
+    /* v23.6 — planilha de estoque compacta, colunas rentes ao conteúdo */
+    #mgrStockPane table, #mgrMovPane table { width: auto; max-width: 100%; table-layout: auto; }
+    #mgrStockPane th, #mgrStockPane td, #mgrMovPane th, #mgrMovPane td { padding: 4px 7px; white-space: nowrap; font-size: 0.8rem; }
+    #mgrStockPane input[type="number"] { width: 64px; padding: 3px 5px; }
   </style>
 </head>
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.5</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.6</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
