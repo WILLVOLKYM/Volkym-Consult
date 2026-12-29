@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volkym Gestão — Estoque e Metas v23.3</title>
+  <title>Volkym Gestão — Estoque e Metas v23.4</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -596,12 +596,79 @@
       header { position: static; box-shadow: none; }
       .card, .table-wrap { box-shadow: none; }
     }
+
+    /* ============ v23.4 — identidade azul exclusiva ============ */
+    :root {
+      --bg: #e8eff9; --text: #0a1f44; --muted: #5b7299;
+      --border: #c7d8f2; --primary: #0a2a6b; --primary-hover: #0d3a8f;
+      --accent: #2563eb; --accent-2: #38bdf8;
+      --shadow: 0 14px 36px rgba(10, 42, 107, 0.14), 0 3px 8px rgba(10, 42, 107, 0.08);
+      --shadow-sm: 0 3px 10px rgba(10, 42, 107, 0.10);
+    }
+    body {
+      background:
+        radial-gradient(1000px 460px at 88% -140px, rgba(56,189,248,0.28), transparent 60%),
+        radial-gradient(820px 420px at -140px 0, rgba(37,99,235,0.22), transparent 55%),
+        linear-gradient(180deg, #dbe9fb 0%, var(--bg) 340px);
+    }
+    header {
+      background: linear-gradient(90deg, #04163d 0%, #0a2a6b 52%, #075985 100%);
+      border-bottom: 2px solid rgba(56,189,248,0.45);
+      box-shadow: 0 12px 32px rgba(4,22,61,0.38);
+    }
+    .brand-mark {
+      background: linear-gradient(135deg, #38bdf8, #1d4ed8 70%);
+      box-shadow: 0 10px 22px rgba(37,99,235,0.45), inset 0 1px 0 rgba(255,255,255,0.45);
+    }
+    .brand-sub { color: #93c5fd; }
+    .brand-version { color: #bae6fd; border-color: rgba(125,211,252,0.65); background: rgba(14,116,233,0.22); }
+    .card {
+      background: linear-gradient(180deg, #ffffff 0%, #f2f7ff 100%);
+      border: 1px solid #c7d8f2;
+    }
+    .card-title { color: #0a2a6b; border-bottom: 2px solid #dbeafe; }
+    .store-banner {
+      background: linear-gradient(120deg, #04163d 0%, #0a2a6b 55%, #0369a1 100%);
+      border: 1px solid rgba(125,211,252,0.35);
+      box-shadow: 0 16px 36px rgba(4,22,61,0.30);
+    }
+    .store-banner .store-sub { color: #bfdbfe; }
+    .kpi-box {
+      background: linear-gradient(180deg, #ffffff, #eaf2ff);
+      border: 1px solid #c7d8f2;
+    }
+    .kpi-box::before { background: linear-gradient(90deg, #0ea5e9, #1d4ed8, #38bdf8); height: 4px; }
+    .kpi-box .kpi-label { color: #3b5b8c; }
+    .kpi-box .kpi-val { color: #0a2a6b; }
+    .view-tab { border-color: #c7d8f2; color: #3b5b8c; background: #f4f9ff; }
+    .view-tab:hover { border-color: #93c5fd; }
+    .view-tab.active {
+      background: linear-gradient(120deg, #0a2a6b, #0369a1);
+      box-shadow: 0 8px 20px rgba(10,42,107,0.30);
+    }
+    .auth-tabs { background: #dbeafe; }
+    .auth-tab.active { color: #0a2a6b; }
+    .form-group input, .form-group select, .form-group textarea { border-color: #c7d8f2; background: #fbfdff; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.18);
+    }
+    .btn-primary {
+      background: linear-gradient(120deg, #0a2a6b, #0369a1);
+      box-shadow: 0 10px 24px rgba(10,42,107,0.28);
+    }
+    .btn-primary:hover { background: linear-gradient(120deg, #0d3a8f, #0284c7); }
+    table th { background: #e3eeff !important; color: #0a2a6b !important; }
+    table tr:nth-child(even) td { background: #f4f9ff; }
+    .mgr-drag-handle, .sup-drag-handle { color: #2563eb; background: #dbeafe; border-radius: 8px; }
+    .mgr-drag-handle:hover, .sup-drag-handle:hover { background: #bfdbfe; color: #0a2a6b; }
+    #mgrHistoryCard { border-top: 4px solid #2563eb; }
+    .mgr-drag-bar { color: #0a2a6b; }
   </style>
 </head>
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.3</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.4</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -1554,7 +1621,7 @@
        Mantém a estrutura Google Apps Script (GET/POST JSON).
        A chave de sincronização NÃO fica neste arquivo: é informada
        uma vez em cada aparelho e guardada só no navegador local. */
-    const APP_VERSION = '23.3.0';
+    const APP_VERSION = '23.4.0';
     const VOLKYM_SYNC = {
       endpointUrl: 'https://script.google.com/macros/s/AKfycbyhH5aZhvT-Jm4prc_wWd-Q2uJhlfJIMsa-S-D-AsaM6M-D5SnefIdud1XIm2eoTpbBmw/exec',
       sessionKey: 'volkym_v11_session',
