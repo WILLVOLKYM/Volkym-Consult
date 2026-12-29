@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volkym Gestão — Estoque e Metas v23.8</title>
+  <title>Volkym Gestão — Estoque e Metas v23.9</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -673,7 +673,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.8</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.9</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -1052,7 +1052,7 @@
     </div>
 
     <!-- Visão Integrada de Todas as Lojas (Sem sair nem relogar) -->
-    <div class="card no-print">
+    <div class="card no-print" id="cardSupIntegrated">
       <div class="card-title">
         <span>Painel Integrado de Todas as Lojas (Troca Rápida e Edição)</span>
       </div>
@@ -1087,7 +1087,7 @@
     </div>
 
     <!-- Seletor Individual de Loja -->
-    <div class="card no-print">
+    <div class="card no-print" id="cardSupSelector">
       <div class="card-title">
         <span>Controle Individual da Loja Selecionada</span>
       </div>
@@ -1398,7 +1398,7 @@
     </div>
 
     <!-- Personalização: Categorias, Armações e Opções de Saída -->
-    <div class="card no-print">
+    <div class="card no-print" id="cardSupConfig">
       <div class="card-title">
         <span>Configurar Categorias, Armações e Opções de Movimentação</span>
       </div>
@@ -1461,7 +1461,7 @@
     </div>
 
     <!-- Histórico Completo com Correção Mediante Justificativa -->
-    <div class="card">
+    <div class="card" id="cardSupHistory">
       <div class="card-title">
         <span>Histórico Completo da Loja Selecionada (com Correção da Supervisão)</span>
         <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1501,7 +1501,7 @@
     </div>
 
     <!-- Log de Auditoria de Correções e Zeramentos -->
-    <div class="card">
+    <div class="card" id="cardSupAudit">
       <div class="card-title">
         <span>Auditoria de Correções, Edições e Zeramentos da Supervisão</span>
       </div>
@@ -5092,13 +5092,22 @@
       const supView = document.getElementById('supervisorView');
       if (!supView) return;
       const order = getSupCardOrder();
-      if (!order.length) return;
       const cards = Array.from(supView.querySelectorAll(':scope > .card'));
       const map = {};
       cards.forEach(c => { if (c.dataset.supKey) map[c.dataset.supKey] = c; });
-      order.forEach(k => {
-        if (map[k]) supView.appendChild(map[k]);
-      });
+      order.forEach(k => { if (map[k]) supView.appendChild(map[k]); });
+      enforceSupLayout();
+    }
+    // v23.9 — transitar entre lojas no topo; inclusão/ajustes embaixo; histórico e auditoria fixos no fim
+    function enforceSupLayout() {
+      const supView = document.getElementById('supervisorView');
+      if (!supView) return;
+      const byId = id => document.getElementById(id);
+      const top = ['cardSupIntegrated', 'cardSupSelector'].map(byId).filter(Boolean);
+      const fixedEnd = ['cardSupHistory', 'cardSupAudit'].map(byId).filter(Boolean);
+      const first = supView.querySelector(':scope > .card');
+      top.slice().reverse().forEach(c => supView.insertBefore(c, first));
+      fixedEnd.forEach(c => supView.appendChild(c));
     }
 
     let draggedSupCard = null;
@@ -5108,6 +5117,7 @@
       if (!supView) return;
       const nextOrder = Array.from(supView.querySelectorAll(':scope > .card')).map(c => c.dataset.supKey);
       saveSupCardOrder(nextOrder);
+      enforceSupLayout();
     }
 
     function attachDragAndDropHandlers(card, handle) {
@@ -5203,7 +5213,10 @@
         // Remove old arrow buttons if present
         titleEl.querySelectorAll('.sup-move-btn').forEach(b => b.remove());
 
+        const fixedCard = ['cardSupIntegrated','cardSupSelector','cardSupHistory','cardSupAudit'].includes(card.id);
         let handle = titleEl.querySelector('.sup-drag-handle');
+        if (fixedCard && handle) { handle.remove(); handle = null; }
+        if (!fixedCard) {
         if (!handle) {
           handle = document.createElement('span');
           handle.className = 'sup-drag-handle no-print';
@@ -5214,6 +5227,7 @@
           titleEl.insertBefore(handle, titleEl.firstChild);
         }
         attachDragAndDropHandlers(card, handle);
+        }
 
         let btn = titleEl.querySelector('.sup-toggle-btn');
         if (!btn) {
