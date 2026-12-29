@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volkym Gestão — Estoque e Metas v23.4</title>
+  <title>Volkym Gestão — Estoque e Metas v23.5</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -597,7 +597,7 @@
       .card, .table-wrap { box-shadow: none; }
     }
 
-    /* ============ v23.4 — identidade azul exclusiva ============ */
+    /* ============ v23.5 — identidade azul exclusiva ============ */
     :root {
       --bg: #e8eff9; --text: #0a1f44; --muted: #5b7299;
       --border: #c7d8f2; --primary: #0a2a6b; --primary-hover: #0d3a8f;
@@ -668,7 +668,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.4</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.5</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -1280,6 +1280,19 @@
       </div>
     </div>
 
+    <!-- Equipe de Supervisão (logins individuais) -->
+    <div class="card" id="cardSupTeam">
+      <div class="card-title"><span>Equipe de Supervisão — Logins Individuais</span></div>
+      <p style="font-size:0.83rem; color:var(--muted); margin-bottom:12px;">Cada supervisor entra com o <strong>próprio celular e senha</strong> na aba Supervisão. A auditoria registra o nome de quem fez cada alteração. A senha principal continua valendo como acesso mestre.</p>
+      <div class="form-grid">
+        <div class="form-group"><label>Nome do supervisor</label><input type="text" id="newSupName" placeholder="Ex: Pablo" /></div>
+        <div class="form-group"><label>Celular (com DDD)</label><input type="tel" id="newSupPhone" placeholder="Ex: 21999998888" /></div>
+        <div class="form-group"><label>Senha inicial (6 dígitos)</label><input type="password" id="newSupPin" inputmode="numeric" placeholder="6 dígitos" /></div>
+      </div>
+      <button class="tool-btn save" onclick="createSupervisorUser()">Adicionar Supervisor</button>
+      <div id="supTeamList" style="margin-top:14px;"></div>
+    </div>
+
     <!-- Parâmetro Mensal de Entradas x Saídas (Sugestão de Compra / Reposição) -->
     <div class="card" id="cardSupPurchase">
       <div class="card-title">
@@ -1621,7 +1634,7 @@
        Mantém a estrutura Google Apps Script (GET/POST JSON).
        A chave de sincronização NÃO fica neste arquivo: é informada
        uma vez em cada aparelho e guardada só no navegador local. */
-    const APP_VERSION = '23.4.0';
+    const APP_VERSION = '23.5.0';
     const VOLKYM_SYNC = {
       endpointUrl: 'https://script.google.com/macros/s/AKfycbyhH5aZhvT-Jm4prc_wWd-Q2uJhlfJIMsa-S-D-AsaM6M-D5SnefIdud1XIm2eoTpbBmw/exec',
       sessionKey: 'volkym_v11_session',
@@ -2117,7 +2130,7 @@
         users: getUsers(), deletedUsers: meta.deletedUsers || {},
         categories: getCategories(), exitTypes: getExitTypes(), consultants: getConsultants(),
         auditLogs: getAuditLogs().slice(0, 2000),
-        supCredential: getSupCredential(), supEmail: localStorage.getItem(STORAGE_KEYS.supEmail) || '',
+        supCredential: getSupCredential(), supervisors: getSupervisors(true), supEmail: localStorage.getItem(STORAGE_KEYS.supEmail) || '',
         customLabels: getCustomLabels(), updatedAt: meta.configUpdatedAt || nowISO()
       };
     }
@@ -2541,7 +2554,8 @@
         configUpdatedAt: m.configUpdatedAt || null,
         configVersion: Number(m.configVersion || 0),
         deletedUsers: (m.deletedUsers && typeof m.deletedUsers === 'object') ? m.deletedUsers : {},
-        supCredential: m.supCredential || null
+        supCredential: m.supCredential || null,
+        supervisors: Array.isArray(m.supervisors) ? m.supervisors : []
       };
     }
     function saveGlobalMeta(meta) { safeSetStorage(STORAGE_KEYS.globalMeta, meta); }
@@ -2692,6 +2706,83 @@
       saveGlobalMeta(meta);
       if (!silent) markGlobalDirty();
     }
+    function getSupervisors(includeDeleted) {
+      const list = getGlobalMeta().supervisors || [];
+      return includeDeleted ? list : list.filter(x => x && !x.deletedAt);
+    }
+    function saveSupervisors(list, silent) {
+      const meta = getGlobalMeta();
+      meta.supervisors = list || [];
+      saveGlobalMeta(meta);
+      if (!silent) markGlobalDirty();
+    }
+    function mergeSupervisors(incoming) {
+      const map = {};
+      getSupervisors(true).forEach(x => { if (x && x.id) map[x.id] = x; });
+      (incoming || []).forEach(x => {
+        if (!x || !x.id) return;
+        const cur = map[x.id];
+        if (!cur || parseTimeMs(x.updatedAt) >= parseTimeMs(cur.updatedAt)) map[x.id] = x;
+      });
+      saveSupervisors(Object.values(map), true);
+    }
+    function createSupervisorUser() {
+      if (!isSupervisorSession) return;
+      const name = document.getElementById('newSupName').value.trim();
+      const phone = document.getElementById('newSupPhone').value.replace(/\D/g, '');
+      const pin = document.getElementById('newSupPin').value.trim();
+      if (!name) return showToast('Informe o nome do supervisor.');
+      if (phone.length < 10 || phone.length > 11) return showToast('Informe um celular válido com DDD.');
+      if (!validPin(pin, 6)) return showToast('Senha inicial: 6 dígitos, não sequencial nem repetida.');
+      const list = getSupervisors(true);
+      if (list.some(x => !x.deletedAt && x.phone === phone)) return showToast('Já existe um supervisor com este celular.');
+      list.push({ id: newId('sup-'), name, phone, credential: makeCredential(pin), createdAt: nowISO(), updatedAt: nowISO() });
+      saveSupervisors(list);
+      addAudit({ storeName: 'Supervisão', originalTimestamp: 'Cadastro de supervisor', originalUser: getActiveActorName(), reason: 'Supervisor ' + name + ' adicionado à equipe.' });
+      document.getElementById('newSupName').value = '';
+      document.getElementById('newSupPhone').value = '';
+      document.getElementById('newSupPin').value = '';
+      renderSupTeam();
+      showToast('Supervisor ' + name + ' adicionado. Ele entra com o celular e a senha inicial.');
+    }
+    function removeSupervisorUser(id) {
+      if (!isSupervisorSession) return;
+      const list = getSupervisors(true);
+      const target = list.find(x => x.id === id && !x.deletedAt);
+      if (!target) return;
+      if (!confirm('Remover o acesso de ' + target.name + ' à Supervisão?')) return;
+      target.deletedAt = nowISO(); target.updatedAt = nowISO();
+      saveSupervisors(list);
+      addAudit({ storeName: 'Supervisão', originalTimestamp: 'Remoção de supervisor', originalUser: getActiveActorName(), reason: 'Supervisor ' + target.name + ' removido da equipe.' });
+      renderSupTeam();
+      showToast('Acesso de ' + target.name + ' removido.');
+    }
+    function resetSupervisorPin(id) {
+      if (!isSupervisorSession) return;
+      const list = getSupervisors(true);
+      const target = list.find(x => x.id === id && !x.deletedAt);
+      if (!target) return;
+      const pin = prompt('Nova senha de 6 dígitos para ' + target.name + ':');
+      if (pin === null) return;
+      if (!validPin(pin.trim(), 6)) return showToast('Senha: 6 dígitos, não sequencial nem repetida.');
+      target.credential = makeCredential(pin.trim());
+      target.updatedAt = nowISO();
+      saveSupervisors(list);
+      showToast('Senha de ' + target.name + ' redefinida.');
+    }
+    function renderSupTeam() {
+      const el = document.getElementById('supTeamList');
+      if (!el) return;
+      const list = getSupervisors();
+      if (!list.length) { el.innerHTML = '<p style="font-size:0.83rem; color:var(--muted);">Nenhum supervisor individual cadastrado ainda. Só o acesso mestre está ativo.</p>'; return; }
+      el.innerHTML = list.map(x =>
+        '<div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; margin-bottom:8px; background:#f4f9ff;">' +
+        '<div><strong>' + esc(x.name) + '</strong><div style="font-size:0.78rem; color:var(--muted);">Celular ' + esc(x.phone) + '</div></div>' +
+        '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+        '<button class="tool-btn sm" onclick="resetSupervisorPin(\'' + x.id + '\')">Redefinir senha</button>' +
+        '<button class="tool-btn sm warn" onclick="removeSupervisorUser(\'' + x.id + '\')">Remover</button>' +
+        '</div></div>').join('');
+    }
     function getActiveActorName() {
       return (currentUser && currentUser.name) ? currentUser.name : (isSupervisorSession ? 'Supervisão' : 'Gestor');
     }
@@ -2743,6 +2834,7 @@
       } else if (globalData.supPin) {
         saveSupCredential(credentialFromLegacy(globalData.supPin), true); changed = true;
       }
+      if (Array.isArray(globalData.supervisors)) { mergeSupervisors(globalData.supervisors); changed = true; }
       if (typeof globalData.supEmail === 'string') safeSetStorage(STORAGE_KEYS.supEmail, globalData.supEmail);
       if (globalData.customLabels && typeof globalData.customLabels === 'object') saveCustomLabels(globalData.customLabels, true);
       meta.configUpdatedAt = globalData.configUpdatedAt || meta.configUpdatedAt;
@@ -2855,6 +2947,23 @@
       const phone = (document.getElementById('supPhone') ? document.getElementById('supPhone').value : '').replace(/\D/g, '');
       const pin = document.getElementById('supPin').value.trim();
       if (getSyncKey()) await pullRemote({ silent: true, onlyStoreId: '__nenhuma__', skipRender: true });
+      const supUser = phone ? getSupervisors().find(x => x.phone === phone) : null;
+      if (supUser) {
+        if (!verifyCredential(supUser.credential, pin)) {
+          registerLoginFail();
+          return showToast('Senha incorreta para ' + supUser.name + '.');
+        }
+        clearLoginLock();
+        isSupervisorSession = true;
+        const users0 = getUsers();
+        if (!activeStoreId || !users0.some(u => String(u.storeId) === String(activeStoreId))) {
+          activeStoreId = users0.length ? String(users0[0].storeId) : null;
+        }
+        loginSuccess({ name: supUser.name, phone: supUser.phone, storeId: null, role: 'supervisor' });
+        if (getSyncKey()) { await pullRemote({ silent: true }); await processSyncQueue(); checkDailyDriveBackup(); }
+        else setSyncBadge('Sem chave de sync', '#b91c1c');
+        return;
+      }
       let cred = getSupCredential();
       if (!cred) {
         if (!validPin(pin, 6)) return showToast('Primeiro acesso: crie uma senha de supervisão com 6 dígitos (não sequencial).');
@@ -4245,6 +4354,7 @@
     }
 
     function renderSupervisor() {
+      renderSupTeam();
       renderClosingBanners();
       populateStoreSelector();
       renderIntegratedStoresPanel();
