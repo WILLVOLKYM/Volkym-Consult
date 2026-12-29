@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.0</title>
+  <title>Volkym Gestão — Estoque e Metas v24.1</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.0</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.1</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -4801,9 +4801,7 @@
     }
     function exportExcel() {
       const tableHtml = document.getElementById('summaryTable').outerHTML;
-      const xls = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8" /></head><body>' + tableHtml + '<button id="installAppBtn">⬇ Instalar app Volkym</button>
-<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}var __deferredInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();__deferredInstall=e;document.getElementById("installAppBtn").style.display="block";});document.getElementById("installAppBtn").addEventListener("click",function(){if(__deferredInstall){__deferredInstall.prompt();}});</script>
-</body></html>';
+      const xls = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8" /></head><body>' + tableHtml + '</body></html>';
       const storeName = activeStoreId ? getStoreNameById(activeStoreId).replace(/[^a-zA-Z0-9]+/g, '-') : 'geral';
       downloadBlob(new Blob([xls], { type: 'application/vnd.ms-excel' }),
         'estoque-' + storeName + '-' + currentCompetence() + '-' + currentPeriod + '.xls');
