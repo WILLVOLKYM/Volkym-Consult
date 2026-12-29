@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volkym Gestão — Estoque e Metas v23.9</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0a255e">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Volkym Gestão — Estoque e Metas v24.0</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -668,12 +672,23 @@
     #mgrStockPane table, #mgrMovPane table { width: auto; max-width: 100%; table-layout: auto; }
     #mgrStockPane th, #mgrStockPane td, #mgrMovPane th, #mgrMovPane td { padding: 4px 7px; white-space: nowrap; font-size: 0.8rem; }
     #mgrStockPane input[type="number"] { width: 64px; padding: 3px 5px; }
+  
+    /* v24 — sofisticação + app instalável */
+    body { background: radial-gradient(1100px 520px at 85% -10%, rgba(56,189,248,.20), transparent 60%), radial-gradient(900px 480px at -10% 0%, rgba(37,99,235,.16), transparent 55%), #eef4fb; }
+    .card { border-radius: 18px; box-shadow: 0 10px 30px rgba(15,45,100,.08), 0 2px 6px rgba(15,45,100,.05); border: 1px solid rgba(147,197,253,.35); }
+    .card-title { letter-spacing: .2px; }
+    button, .tool-btn { transition: transform .12s ease, box-shadow .12s ease, filter .12s ease; }
+    button:hover, .tool-btn:hover { filter: brightness(1.06); box-shadow: 0 6px 16px rgba(37,99,235,.22); }
+    button:active, .tool-btn:active { transform: scale(.98); }
+    input, select, textarea { border-radius: 10px !important; }
+    input:focus, select:focus, textarea:focus { outline: 2px solid rgba(56,189,248,.55); outline-offset: 1px; }
+    #installAppBtn { position: fixed; right: 16px; bottom: 16px; z-index: 999; background: linear-gradient(135deg,#2563eb,#0ea5e9); color:#fff; border:none; border-radius:999px; padding:13px 20px; font-weight:900; box-shadow:0 12px 28px rgba(37,99,235,.4); cursor:pointer; display:none; }
   </style>
 </head>
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.9</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.0</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -4786,7 +4801,9 @@
     }
     function exportExcel() {
       const tableHtml = document.getElementById('summaryTable').outerHTML;
-      const xls = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8" /></head><body>' + tableHtml + '</body></html>';
+      const xls = '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8" /></head><body>' + tableHtml + '<button id="installAppBtn">⬇ Instalar app Volkym</button>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}var __deferredInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();__deferredInstall=e;document.getElementById("installAppBtn").style.display="block";});document.getElementById("installAppBtn").addEventListener("click",function(){if(__deferredInstall){__deferredInstall.prompt();}});</script>
+</body></html>';
       const storeName = activeStoreId ? getStoreNameById(activeStoreId).replace(/[^a-zA-Z0-9]+/g, '-') : 'geral';
       downloadBlob(new Blob([xls], { type: 'application/vnd.ms-excel' }),
         'estoque-' + storeName + '-' + currentCompetence() + '-' + currentPeriod + '.xls');
@@ -5493,5 +5510,7 @@
       processSyncQueue();
     }, 60000);
   </script>
+<button id="installAppBtn">⬇ Instalar app Volkym</button>
+<script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){});}var __deferredInstall=null;window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();__deferredInstall=e;document.getElementById("installAppBtn").style.display="block";});document.getElementById("installAppBtn").addEventListener("click",function(){if(__deferredInstall){__deferredInstall.prompt();}});</script>
 </body>
 </html>
