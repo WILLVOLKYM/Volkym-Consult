@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Volkym Gestão — Estoque e Metas v23.1</title>
+  <title>Volkym Gestão — Estoque e Metas v23.2</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -398,8 +398,14 @@
       margin-left: 6px;
     }
     .mgr-edit-title-btn:hover { background: #e2e8f0; color: #0f172a; }
-    #managerView .card.mgr-dragging { opacity: 0.55; border: 2px dashed #2563eb; }
-    #managerView .card.mgr-drag-over { border-top: 3px solid #2563eb; }
+    #managerView .card.mgr-dragging, #managerView #mgrMovPane.mgr-dragging { opacity: 0.55; border: 2px dashed #2563eb; border-radius: 12px; }
+    #managerView .card.mgr-drag-over, #managerView #mgrMovPane.mgr-drag-over { border-top: 3px solid #2563eb; }
+    .mgr-drag-bar {
+      display: flex; align-items: center; gap: 4px;
+      font-weight: 800; color: var(--primary); font-size: 0.95rem;
+      margin: 2px 0 10px; user-select: none;
+    }
+    #mgrHistoryCard { border-top: 3px solid var(--primary); }
 
     /* Áreas minimizáveis / maximizáveis da Gestão */
     #managerView .card > .card-title {
@@ -595,7 +601,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.1</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v23.2</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -660,7 +666,7 @@
     <div id="mgrClosingBanner" class="closing-alert hidden"></div>
 
     <!-- SubMeta e Meta Mensal da Loja -->
-    <div class="card">
+    <div class="card" id="mgrGoalCard">
       <div class="card-title">
         <span>SubMeta &amp; Meta Mensal da Loja (Editadas pela Supervisão)</span>
         <span style="font-size:0.78rem; color:var(--muted);">Abatimento automático em Venda, Passagem, Manutenção e Marketing</span>
@@ -767,7 +773,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="mgrHistoryCard">
         <div class="card-title">
           <span>Histórico da Loja (Semanal)</span>
           <select id="mgrHistoryWeekFilter" style="padding:5px 8px; border-radius:6px; border:1px solid var(--border); font-size:0.8rem;" onchange="renderHistoryTable('managerHistoryBody', activeStoreId, 200, false)">
@@ -1548,7 +1554,7 @@
        Mantém a estrutura Google Apps Script (GET/POST JSON).
        A chave de sincronização NÃO fica neste arquivo: é informada
        uma vez em cada aparelho e guardada só no navegador local. */
-    const APP_VERSION = '23.1.0';
+    const APP_VERSION = '23.2.0';
     const VOLKYM_SYNC = {
       endpointUrl: 'https://script.google.com/macros/s/AKfycbyhH5aZhvT-Jm4prc_wWd-Q2uJhlfJIMsa-S-D-AsaM6M-D5SnefIdud1XIm2eoTpbBmw/exec',
       sessionKey: 'volkym_v11_session',
@@ -4840,28 +4846,102 @@
       catch (_) {}
     }
 
+    // Alça de arrasto da Gestão: blocos reordenáveis por arrastar (mouse e toque),
+    // ordem salva neste aparelho. O Histórico da Loja fica SEMPRE fixo no fim.
+    const MGR_DRAG_UNITS = ['mgrGoalCard', 'mgrMovPane', 'mgrReservasCard', 'mgrSalesRankingSection', 'conversionSection'];
+
+    function mgrDragUnits() {
+      return MGR_DRAG_UNITS.map(id => document.getElementById(id)).filter(Boolean);
+    }
+
     function applyManagerCardOrder() {
       const mgrView = document.getElementById('managerView');
       if (!mgrView) return;
-      try {
-        const order = JSON.parse(localStorage.getItem(STORAGE_KEYS.mgrCardOrder) || '[]');
-        if (!Array.isArray(order) || order.length === 0) return;
-        const map = {};
-        mgrView.querySelectorAll(':scope > .card').forEach((c, i) => {
-          const k = c.id || ('mgr_card_' + i);
-          c.dataset.mgrKey = k;
-          map[k] = c;
+      const history = document.getElementById('mgrHistoryCard');
+      let order = [];
+      try { order = JSON.parse(localStorage.getItem(STORAGE_KEYS.mgrCardOrder) || '[]'); } catch(e) {}
+      if (!Array.isArray(order)) order = [];
+      const units = mgrDragUnits();
+      const byId = {};
+      units.forEach(u => { byId[u.id] = u; });
+      const finalOrder = order.filter(id => byId[id]).concat(MGR_DRAG_UNITS.filter(id => byId[id] && !order.includes(id)));
+      finalOrder.forEach(id => mgrView.appendChild(byId[id]));
+      if (history) mgrView.appendChild(history); // histórico sempre por último
+    }
+
+    function saveManagerCardOrder() {
+      const mgrView = document.getElementById('managerView');
+      if (!mgrView) return;
+      const order = Array.from(mgrView.children).map(el => el.id).filter(id => MGR_DRAG_UNITS.includes(id));
+      try { localStorage.setItem(STORAGE_KEYS.mgrCardOrder, JSON.stringify(order)); } catch(e) {}
+    }
+
+    function setupManagerDragHandles() {
+      const mgrView = document.getElementById('managerView');
+      if (!mgrView) return;
+      mgrDragUnits().forEach(unit => {
+        let host = unit.querySelector(':scope > .card-title');
+        if (!host) {
+          host = unit.querySelector(':scope > .mgr-drag-bar');
+          if (!host) {
+            host = document.createElement('div');
+            host.className = 'mgr-drag-bar no-print';
+            host.innerHTML = '<span>Movimentações por Categoria</span>';
+            unit.insertBefore(host, unit.firstChild);
+          }
+        }
+        if (host.querySelector('.mgr-drag-handle')) return;
+        const handle = document.createElement('span');
+        handle.className = 'mgr-drag-handle no-print';
+        handle.title = 'Segure e arraste para reorganizar a Gestão';
+        handle.setAttribute('aria-label', 'Segure e arraste para reorganizar a Gestão');
+        handle.textContent = '⠿';
+        handle.addEventListener('click', ev => ev.stopPropagation());
+        handle.addEventListener('pointerdown', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          unit.classList.add('mgr-dragging');
+          const move = (mv) => {
+            const el = document.elementFromPoint(mv.clientX, mv.clientY);
+            if (!el) return;
+            const history = document.getElementById('mgrHistoryCard');
+            const target = el.closest('#' + MGR_DRAG_UNITS.join(', #'));
+            mgrView.querySelectorAll('.mgr-drag-over').forEach(x => x.classList.remove('mgr-drag-over'));
+            if (target && target !== unit && target.parentElement === mgrView) {
+              const rect = target.getBoundingClientRect();
+              const after = mv.clientY > rect.top + rect.height / 2;
+              target.classList.add('mgr-drag-over');
+              if (after) mgrView.insertBefore(unit, target.nextSibling);
+              else mgrView.insertBefore(unit, target);
+            } else if (history && el.closest('#mgrHistoryCard')) {
+              mgrView.insertBefore(unit, history); // nunca depois do histórico
+            }
+            if (history) mgrView.appendChild(history);
+          };
+          const up = () => {
+            document.removeEventListener('pointermove', move);
+            document.removeEventListener('pointerup', up);
+            document.removeEventListener('pointercancel', up);
+            unit.classList.remove('mgr-dragging');
+            mgrView.querySelectorAll('.mgr-drag-over').forEach(x => x.classList.remove('mgr-drag-over'));
+            const history = document.getElementById('mgrHistoryCard');
+            if (history) mgrView.appendChild(history);
+            saveManagerCardOrder();
+            if (typeof showToast === 'function') showToast('Ordem da Gestão salva neste aparelho. Histórico fixo no fim.');
+          };
+          document.addEventListener('pointermove', move);
+          document.addEventListener('pointerup', up);
+          document.addEventListener('pointercancel', up);
         });
-        order.forEach(k => {
-          if (map[k]) mgrView.appendChild(map[k]);
-        });
-      } catch(e) {}
+        host.insertBefore(handle, host.firstChild);
+      });
     }
 
     function initManagerCollapsibleCards() {
       const mgrView = document.getElementById('managerView');
       if (!mgrView) return;
       applyManagerCardOrder();
+      setupManagerDragHandles();
       const state = getMgrCollapseState();
       const labels = getCustomLabels();
       const cards = mgrView.querySelectorAll('.card');
@@ -4874,45 +4954,6 @@
         if (labels[key]) {
           const textNode = Array.from(titleEl.childNodes).find(n => n.nodeType === 3 && n.textContent.trim().length > 0);
           if (textNode) textNode.textContent = ' ' + labels[key] + ' ';
-        }
-
-        let handle = titleEl.querySelector('.mgr-drag-handle');
-        if (isSupervisorSession && !handle) {
-          handle = document.createElement('span');
-          handle.className = 'mgr-drag-handle no-print';
-          handle.title = 'Arraste para reorganizar (exclusivo Supervisão)';
-          handle.textContent = '⠿';
-          titleEl.insertBefore(handle, titleEl.firstChild);
-
-          card.setAttribute('draggable', 'true');
-          card.addEventListener('dragstart', (ev) => {
-            if (!isSupervisorSession) return;
-            window._draggedMgrCard = card;
-            card.classList.add('mgr-dragging');
-            ev.dataTransfer.effectAllowed = 'move';
-          });
-          card.addEventListener('dragend', () => {
-            card.classList.remove('mgr-dragging');
-            mgrView.querySelectorAll('.mgr-drag-over').forEach(el => el.classList.remove('mgr-drag-over'));
-            const newOrder = Array.from(mgrView.querySelectorAll(':scope > .card')).map((c, i) => c.dataset.mgrKey || ('mgr_card_' + i));
-            localStorage.setItem(STORAGE_KEYS.mgrCardOrder, JSON.stringify(newOrder));
-            window._draggedMgrCard = null;
-          });
-          card.addEventListener('dragover', (ev) => {
-            if (!isSupervisorSession || !window._draggedMgrCard || window._draggedMgrCard === card) return;
-            ev.preventDefault();
-            card.classList.add('mgr-drag-over');
-          });
-          card.addEventListener('dragleave', () => card.classList.remove('mgr-drag-over'));
-          card.addEventListener('drop', (ev) => {
-            if (!isSupervisorSession || !window._draggedMgrCard || window._draggedMgrCard === card) return;
-            ev.preventDefault();
-            card.classList.remove('mgr-drag-over');
-            mgrView.insertBefore(window._draggedMgrCard, card);
-          });
-        } else if (!isSupervisorSession && handle) {
-          handle.remove();
-          card.removeAttribute('draggable');
         }
 
         let editBtn = titleEl.querySelector('.mgr-edit-title-btn');
