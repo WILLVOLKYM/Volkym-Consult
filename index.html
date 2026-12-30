@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.9</title>
+  <title>Volkym Gestão — Estoque e Metas v25.0</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.9</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v25.0</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -3538,7 +3538,7 @@
       const reached = tiers.filter(t => sold >= t.target).pop();
       const next = tiers.find(t => sold < t.target);
       const pct = Math.min(100, (sold / (g.tripla / 4)) * 100);
-      const markerPos = [12, 50, 88];
+      const markerPos = tiers.map(t => Math.min(100, t.target / (g.tripla / 4) * 100));
       const markers = tiers.map((t, i) => {
         const left = markerPos[i];
         const done = sold >= t.target;
@@ -3553,8 +3553,10 @@
         (reached ? 'Bônus garantido: ' + formatBRL(reached.bonus) + ' (' + reached.name + ')' : 'Bônus: ainda não atingiu a Simples') + '</div></div>' +
         (next ? '<div style="font-size:0.88rem;margin-top:2px;">Faltam <strong>' + formatBRL(next.target - sold) + '</strong> para a meta <strong>' + next.name + '</strong> e o bônus virar <strong>' + formatBRL(next.bonus) + '</strong>.</div>'
               : '<div style="font-size:0.88rem;margin-top:2px;color:#15803d;font-weight:800;">Meta Tripla batida! Bônus máximo da semana garantido.</div>') +
-        '<div style="position:relative;height:14px;background:#e2e8f0;border-radius:999px;margin:16px 10px 66px;">' +
-        '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#38bdf8,#2563eb,#16a34a);border-radius:999px;"></div>' + markers + '</div>';
+        '<div style="position:relative;height:24px;background:#e2e8f0;border:2px solid #cbd5e1;border-radius:999px;margin:20px 14px 74px;overflow:visible;">' +
+        '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#38bdf8,#2563eb,#f59e0b,#dc2626);border-radius:999px;transition:width .6s;"></div>' +
+        [0,5000].map(v => '<div style="position:absolute;left:' + (v/(g.tripla/4)*100) + '%;top:-4px;transform:translateX(-50%);text-align:center;"><div style="width:2px;height:10px;background:#94a3b8;margin:0 auto;"></div><div style="font-size:0.66rem;font-weight:700;color:#64748b;margin-top:30px;white-space:nowrap;">' + (v===0?'0':'R$ 5 mil') + '</div></div>').join('') +
+        markers + '</div>';
     }
     function weekRange(offsetWeeks) {
       const now = new Date();
