@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.7</title>
+  <title>Volkym Gestão — Estoque e Metas v24.8</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.7</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.8</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -4613,7 +4613,7 @@
         cat.items.forEach(item => {
           const st = getItemStats(activeStoreId, cat.id, item, 'month');
           const net = st.totalEntradaAll - st.totalExitsAll;
-          const suggestedBuy = Math.max(0, st.totalExitsAll - st.totalEntradaAll - Math.max(0, st.current - 20));
+          const suggestedBuy = Math.max(0, 20 - st.current, st.totalExitsAll - st.totalEntradaAll - Math.max(0, st.current - 20));
           const hit20 = st.current <= 20;
           totalIn += st.totalEntradaAll; totalOut += st.totalExitsAll;
           totalSuggestedBuy += suggestedBuy;
@@ -4629,7 +4629,7 @@
             '<td style="color:#dc2626; font-weight:700;">-' + st.totalExitsAll + '</td>' +
             '<td style="font-weight:800; color:' + (net < 0 ? '#b91c1c' : '#15803d') + ';">' + (net >= 0 ? '+' : '') + net + '</td>' +
             '<td class="c-atual ' + (hit20 ? 'neg' : '') + '">' + st.current + '</td>' +
-            '<td style="font-weight:800; color:' + (suggestedBuy > 0 ? '#b91c1c' : '#64748b') + ';">' + (suggestedBuy > 0 ? suggestedBuy + ' un.' : '0') + '</td>' +
+            '<td style="font-weight:800; color:' + (suggestedBuy > 0 ? '#b91c1c' : '#64748b') + ';">' + 'Sugerido: ' + suggestedBuy + ' un.' + '</td>' +
             '<td>' + statusHtml + '</td></tr>';
         });
       });
