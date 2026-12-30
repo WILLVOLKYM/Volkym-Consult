@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.3</title>
+  <title>Volkym Gestão — Estoque e Metas v24.4</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.3</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.4</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -766,6 +766,14 @@
         <thead><tr><th class="text-left">Cliente</th><th>WhatsApp</th><th>Pedido</th><th class="text-left">Armação</th><th>Valor</th><th>Ação</th></tr></thead>
         <tbody id="mgrWeeklyClientsBody"></tbody>
       </table></div>
+    </div>
+
+    <!-- CRM da Loja (somente Gestão) -->
+    <div class="card" id="mgrCrmCard">
+      <div class="card-title"><span>CRM Volkym Consult — Clientes e Retornos</span><span style="font-size:0.78rem;color:var(--muted);">Alimentado por leads, vendas e reservas</span></div>
+      <div id="mgrCrmCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;"></div>
+      <input id="mgrCrmSearch" type="text" placeholder="Buscar por nome, OS ou WhatsApp..." oninput="renderCRM()" style="width:100%;margin-bottom:8px;" />
+      <div id="mgrCrmList"></div>
     </div>
 
     <!-- SubMeta e Meta Mensal da Loja -->
@@ -3360,6 +3368,7 @@
       renderWeeklyGoalBar();
       renderStoreAlerts();
       renderWeeklyClients();
+      renderCRM();
       const ownConsultants = getStoreConsultants(activeStoreId);
       const ownSet = new Set(ownConsultants.map(c => c.toLowerCase()));
       const rankedLogs = ownConsultants.length ? logs.filter(l => ownSet.has(String(l.consultant || '').trim().toLowerCase())) : logs;
@@ -3497,8 +3506,9 @@
       const reached = tiers.filter(t => sold >= t.target).pop();
       const next = tiers.find(t => sold < t.target);
       const pct = Math.min(100, (sold / (g.tripla / 4)) * 100);
-      const markers = tiers.map(t => {
-        const left = Math.min(100, (t.target / (g.tripla / 4)) * 100);
+      const markerPos = [12, 50, 88];
+      const markers = tiers.map((t, i) => {
+        const left = markerPos[i];
         const done = sold >= t.target;
         return '<div style="position:absolute;left:' + left + '%;top:-4px;transform:translateX(-50%);text-align:center;">' +
           '<div style="width:14px;height:14px;border-radius:50%;margin:0 auto;background:' + (done ? '#16a34a' : '#fff') + ';border:3px solid ' + (done ? '#16a34a' : '#94a3b8') + ';"></div>' +
@@ -3511,7 +3521,7 @@
         (reached ? 'Bônus garantido: ' + formatBRL(reached.bonus) + ' (' + reached.name + ')' : 'Bônus: ainda não atingiu a Simples') + '</div></div>' +
         (next ? '<div style="font-size:0.88rem;margin-top:2px;">Faltam <strong>' + formatBRL(next.target - sold) + '</strong> para a meta <strong>' + next.name + '</strong> e o bônus virar <strong>' + formatBRL(next.bonus) + '</strong>.</div>'
               : '<div style="font-size:0.88rem;margin-top:2px;color:#15803d;font-weight:800;">Meta Tripla batida! Bônus máximo da semana garantido.</div>') +
-        '<div style="position:relative;height:14px;background:#e2e8f0;border-radius:999px;margin:16px 34px 66px;">' +
+        '<div style="position:relative;height:14px;background:#e2e8f0;border-radius:999px;margin:16px 10px 66px;">' +
         '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#38bdf8,#2563eb,#16a34a);border-radius:999px;"></div>' + markers + '</div>';
     }
     function weekRange(offsetWeeks) {
@@ -3566,6 +3576,52 @@
           (l.type === 'venda' ? 'Venda' : 'Reserva') + (l.osNumber ? ' · OS ' + esc(l.osNumber) : '') + '</td><td class="text-left">' +
           esc(l.category + ' — ' + l.item) + '</td><td>' + (l.type === 'venda' ? formatBRL(l.amount || 0) : '—') + '</td><td>' + wa + '</td></tr>';
       }).join('') : '<tr><td colspan="6" style="color:#64748b;padding:14px;">Nenhum cliente com nome/WhatsApp nesta semana ainda.</td></tr>';
+    }
+    let crmFilter = 'hoje';
+    function setCrmFilter(f) { crmFilter = f; renderCRM(); }
+    function crmEntries() {
+      const rec = getStoreRecord(activeStoreId); const now = Date.now(); const day = 86400000;
+      const seen = new Set(); const out = [];
+      rec.logs.filter(l => (l.type === 'venda' || l.type === 'reserva') && (l.clientName || l.clientPhone)).forEach(l => {
+        const k = l.saleGroupId || l.id; if (seen.has(k)) return; seen.add(k);
+        const t = parseTimeMs(l.createdAt); const age = Math.floor((now - t) / day);
+        let cat = 'todos', label = l.type === 'venda' ? 'Cliente' : 'Reserva';
+        if (l.type === 'reserva' && !l.returned && !l.convertedToSale) {
+          const rem = getReservaDeadlineInfo(l).remaining;
+          if (l.sentToStore) { cat = 'prontos'; label = 'Óculos pronto'; }
+          else if (rem <= 2) { cat = 'hoje'; label = rem < 0 ? 'Reserva vencida' : 'Reserva vencendo'; }
+          else { cat = 'leads'; label = 'Reserva ativa'; }
+        } else if (l.type === 'venda') {
+          if (age >= 330 && age <= 395) { cat = 'aniversario'; label = 'Aniversário de compra'; }
+          else if (age >= 150 && age < 330) { cat = 'revisao'; label = 'Revisão de grau'; }
+        }
+        out.push({ l, cat, label, age });
+      });
+      return out;
+    }
+    function renderCRM() {
+      const cards = document.getElementById('mgrCrmCards'); const list = document.getElementById('mgrCrmList');
+      if (!cards || !list || !activeStoreId) return;
+      const entries = crmEntries();
+      const rec = getStoreRecord(activeStoreId);
+      const pendingLeads = Math.max(0, (rec.leads.inCount || 0) - (rec.leads.buyCount || 0) - (rec.leads.leakCount || 0));
+      const defs = [['hoje','Retornos de hoje'],['prontos','Óculos prontos'],['leads','Leads pendentes'],['revisao','Revisão de grau'],['aniversario','Aniversário de compra'],['todos','Todos os clientes']];
+      cards.innerHTML = defs.map(([f, name]) => {
+        const n = f === 'todos' ? entries.length : entries.filter(e => e.cat === f).length + (f === 'leads' ? pendingLeads : 0);
+        const active = crmFilter === f;
+        return '<button onclick="setCrmFilter(\'' + f + '\')" style="border:2px solid ' + (active ? '#2563eb' : '#dbeafe') + ';background:' + (active ? '#eff6ff' : '#fff') + ';border-radius:14px;padding:12px 8px;cursor:pointer;text-align:center;">' +
+          '<div style="font-size:1.4rem;font-weight:900;color:#0a255e;">' + n + '</div><div style="font-size:0.78rem;font-weight:700;color:#475569;">' + name + '</div></button>';
+      }).join('');
+      const q = (document.getElementById('mgrCrmSearch').value || '').toLowerCase();
+      const rows = entries.filter(e => crmFilter === 'todos' || e.cat === crmFilter)
+        .filter(e => !q || ((e.l.clientName || '') + ' ' + (e.l.osNumber || '') + ' ' + (e.l.clientPhone || '')).toLowerCase().includes(q));
+      list.innerHTML = rows.length ? rows.slice(0, 50).map(e => {
+        const phone = String(e.l.clientPhone || '').replace(/\D/g, '');
+        const wa = phone ? '<a href="https://wa.me/55' + phone + '?text=' + encodeURIComponent('Olá, ' + (e.l.clientName || '') + '! Aqui é da Volkym Consult.') + '" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;border-radius:8px;padding:6px 14px;font-weight:800;text-decoration:none;white-space:nowrap;">WhatsApp</a>' : '<span style="color:var(--muted);font-size:0.82rem;">sem número</span>';
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #e2e8f0;">' +
+          '<div><strong>' + esc(e.l.clientName || '—') + '</strong> <span style="background:#dbeafe;color:#1e40af;border-radius:999px;padding:2px 10px;font-size:0.72rem;font-weight:800;">' + e.label + '</span>' +
+          '<div style="font-size:0.84rem;color:#64748b;">' + esc(e.l.category + ' — ' + e.l.item) + (e.l.osNumber ? ' · OS ' + esc(e.l.osNumber) : '') + (e.l.consultant ? ' · ' + esc(e.l.consultant) : '') + ' · há ' + e.age + ' dia(s)</div></div>' + wa + '</div>';
+      }).join('') : '<p style="color:#64748b;padding:10px 4px;">Nenhum cliente neste card ainda. As vendas e reservas com nome/WhatsApp alimentam o CRM automaticamente.</p>';
     }
     function renderBonusExtrato() {
       const box = document.getElementById('supBonusExtrato');
