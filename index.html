@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.6</title>
+  <title>Volkym Gestão — Estoque e Metas v24.7</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.6</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.7</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -2949,7 +2949,6 @@
         saveAuditLogs(mergeById(getAuditLogs(), globalData.auditLogs.map(normalizeAudit).filter(Boolean), {}), true);
         changed = true;
       }
-      if (!incomingNewer) return changed;
       if (Array.isArray(globalData.users)) {
         const deleted = mergeTombstones(meta.deletedUsers, globalData.deletedUsers || {});
         const map = new Map(getUsers().map(u => [String(u.storeId), u]));
@@ -2965,6 +2964,7 @@
         meta.deletedUsers = deleted;
         changed = true;
       }
+      if (!incomingNewer) return changed;
       const cats = normalizeCategories(globalData.categories);
       if (cats) { saveCategories(cats, true); changed = true; }
       const exits = normalizeExitTypes(globalData.exitTypes);
