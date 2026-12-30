@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.5</title>
+  <title>Volkym Gestão — Estoque e Metas v24.6</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.5</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.6</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -881,6 +881,8 @@
                 <th>Nº OS</th>
                 <th>Categoria</th>
                 <th>Armação</th>
+                <th>Referência</th>
+                <th>Consultor</th>
                 <th>Qtd</th>
                 <th>Prazo (10 dias)</th>
                 <th>Obs</th>
@@ -1205,6 +1207,8 @@
               <th>Nº OS</th>
               <th>Categoria</th>
               <th>Armação</th>
+              <th>Referência</th>
+              <th>Consultor</th>
               <th>Qtd</th>
               <th>Prazo (10d)</th>
               <th>Obs</th>
@@ -2538,6 +2542,8 @@
           '<td><strong>' + esc(l.clientName || '-') + '</strong></td>' +
           '<td><strong>' + esc(l.osNumber || '-') + '</strong></td>' +
           '<td>' + esc(l.category) + '</td><td><strong>' + esc(l.item) + '</strong></td>' +
+          '<td><span style="background:#fef3c7;color:#92400e;border-radius:8px;padding:3px 10px;font-weight:900;white-space:nowrap;">' + esc(((l.obs || '').match(/Ref:\s*([^·|]+)/) || [])[1] ? ((l.obs || '').match(/Ref:\s*([^·|]+)/)[1].trim()) : (l.reference || '-')) + '</span></td>' +
+          '<td><strong>' + esc(l.consultant || '-') + '</strong></td>' +
           '<td><strong>' + esc(l.qty) + '</strong></td>' +
           '<td><span class="' + esc(info.cls) + '">' + esc(info.text) + '</span></td>' +
           '<td class="text-left">' + esc(l.obs || '-') + '</td>' +
@@ -2562,13 +2568,13 @@
       if (!tbody) return;
       if (!activeStoreId) {
         if (badge) badge.textContent = '0 ativas';
-        tbody.innerHTML = '<tr><td colspan="10" style="color:#64748b; padding:14px;">Selecione uma loja para gerenciar reservas.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="12" style="color:#64748b; padding:14px;">Selecione uma loja para gerenciar reservas.</td></tr>';
         return;
       }
       const active = getStoreRecord(activeStoreId).logs.filter(l => l.type === 'reserva' && !l.returned && !l.convertedToSale && !l.sentToStore);
       if (badge) badge.textContent = active.length + (active.length === 1 ? ' ativa' : ' ativas');
       tbody.innerHTML = active.length ? reservasRowsHtml(active)
-        : '<tr><td colspan="10" style="color:#64748b; padding:14px;">Nenhuma reserva ativa para esta loja no momento.</td></tr>';
+        : '<tr><td colspan="12" style="color:#64748b; padding:14px;">Nenhuma reserva ativa para esta loja no momento.</td></tr>';
     }
 
     function createReservaFromSupervisor() {
@@ -2618,7 +2624,7 @@
       const active = getStoreRecord(activeStoreId).logs.filter(l => l.type === 'reserva' && !l.returned && !l.convertedToSale && !l.sentToStore);
       if (badge) badge.textContent = active.length + (active.length === 1 ? ' ativa' : ' ativas');
       tbody.innerHTML = active.length ? reservasRowsHtml(active)
-        : '<tr><td colspan="10" style="color:#64748b; padding:14px;">Nenhuma armação em reserva no momento.</td></tr>';
+        : '<tr><td colspan="12" style="color:#64748b; padding:14px;">Nenhuma armação em reserva no momento.</td></tr>';
     }
 
     function sellFromReserva(logId) {
