@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.2</title>
+  <title>Volkym Gestão — Estoque e Metas v24.3</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.2</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.3</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -1689,6 +1689,12 @@
     <div class="modal">
       <h3>Fechamento do Mês / Zeramento</h3>
       <p class="sub" id="resetMonthSub"></p><div class="form-group"><label>Escopo do Zeramento</label><select id="resetScopeSelect"><option value="close_month">Fechar mês: arquivar, levar saldo físico p/ novo mês e zerar movimentações/leads</option><option value="params_only">Arquivar e zerar movimentações/leads (manter estoque inicial)</option><option value="all">Arquivar e zerar tudo (estoque, movimentações e leads)</option></select></div>
+      <div class="form-group">
+        <label>O que manter no novo mês (você escolhe)</label>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700;"><input type="checkbox" id="resetKeepReservas" checked style="width:auto;"> Manter reservas ativas (<span id="resetReservasCount">0</span>)</label>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700;"><input type="checkbox" id="resetKeepLeads" style="width:auto;"> Manter leads pendentes</label>
+        <p style="font-size:0.82rem;color:var(--muted);margin:6px 0 0;">O estoque inicial do novo mês será o saldo físico atual (ajuste as quantidades na contagem antes, se precisar). Nada é apagado sem você marcar.</p>
+      </div>
       <div class="form-group">
         <label>Justificativa do Zeramento *</label>
         <textarea id="resetReasonInput" rows="2" placeholder="Ex: Virada de mês — início do novo ciclo mensal..."></textarea>
@@ -3269,7 +3275,7 @@
       } else if (isLastDayOfMonth()) {
         msg = 'HOJE É O ÚLTIMO DIA DO MÊS: confira o balanço e prepare o fechamento.';
       } else if (isFirstDayOfMonth()) {
-        msg = '1º DIA DO MÊS: confira se o fechamento do mês anterior foi feito pela supervisão.';
+        msg = 'INÍCIO DE MÊS: faça o fechamento manual no primeiro dia útil, escolhendo o que manter (reservas/leads). Nada é zerado automaticamente.';
       }
       [mgrB, supB].forEach(b => { b.textContent = msg; b.classList.toggle('hidden', !msg); });
     }
@@ -4063,6 +4069,9 @@
         ' • Competência da loja: ' + rec.competence + ' • Hoje: ' + new Date().toLocaleDateString('pt-BR') +
         '. O fechamento arquiva o mês antes de zerar.';
       document.getElementById('resetScopeSelect').value = 'close_month';
+      document.getElementById('resetKeepReservas').checked = true;
+      document.getElementById('resetKeepLeads').checked = false;
+      document.getElementById('resetReservasCount').textContent = rec.logs.filter(l => l.type === 'reserva' && !l.returned && !l.convertedToSale && !l.sentToStore).length;
       document.getElementById('resetReasonInput').value = '';
       document.getElementById('resetConfirmPin').value = '';
       document.getElementById('resetMonthModal').classList.add('open');
@@ -4098,10 +4107,17 @@
       downloadBlob(new Blob([JSON.stringify({ schema: 'volkym_fechamento_v1', appVersion: APP_VERSION, storeId: activeStoreId, storeName, snapshot }, null, 2)],
         { type: 'application/json' }), 'fechamento-' + rec.competence + '-' + activeStoreId + '.json');
       const nextInitial = scope === 'all' ? {} : (scope === 'close_month' ? physical : rec.initialStock);
+      const keepReservas = document.getElementById('resetKeepReservas').checked;
+      const keepLeads = document.getElementById('resetKeepLeads').checked;
+      const keptLogs = keepReservas ? rec.logs.filter(l => l.type === 'reserva' && !l.returned && !l.convertedToSale && !l.sentToStore)
+        .map(l => ({ ...l, competence: currentCompetence() })) : [];
+      if (keepReservas && scope === 'close_month') {
+        keptLogs.forEach(l => { const k = itemKey(l.category, l.item); nextInitial[k] = Number(nextInitial[k] || 0) + Number(l.stockQty !== undefined ? l.stockQty : (l.qty || 0)); });
+      }
       updateStoreRecord(activeStoreId, r => ({
         ...r,
         initialStock: nextInitial,
-        logs: [], leads: deriveLeads([]), leadsMigrated: true,
+        logs: keptLogs, leads: keepLeads ? r.leads : deriveLeads([]), leadsMigrated: true,
         competence: currentCompetence(), epochId: newId('epoca-'), resetAt: nowISO(),
         archives: { ...(r.archives || {}), [archiveKey]: snapshot }
       }));
