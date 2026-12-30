@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.4</title>
+  <title>Volkym Gestão — Estoque e Metas v24.5</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.4</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.5</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -1596,6 +1596,16 @@
       <div class="form-group hidden" id="modalValueGroup">
         <label id="modalValueLabel">Valor (R$) — será subtraído da Meta Mensal (Venda / Passagem / Manutenção / Marketing)</label>
         <input type="text" id="modalValue" inputmode="decimal" placeholder="Ex: 450,00" />
+      </div>
+      <div class="form-group hidden" id="modalPaymentGroup">
+        <label>Forma de pagamento (faturamento)</label>
+        <select id="modalPayment">
+          <option value="pix">Pix — faturado</option>
+          <option value="dinheiro">Dinheiro — faturado</option>
+          <option value="debito">Débito — faturado</option>
+          <option value="credito">Crédito (à vista ou parcelado) — faturado</option>
+          <option value="prazo">A prazo / fiado — NÃO conta na meta semanal</option>
+        </select>
       </div>
       <div class="form-group hidden" id="modalClientGroup">
         <label>Cliente (nome e WhatsApp — para follow-up)</label>
@@ -3485,7 +3495,7 @@
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - day);
       const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 7);
       return getStoreRecord(storeId).logs
-        .filter(l => l.type === 'venda' && Number(l.qty || 0) > 0)
+        .filter(l => l.type === 'venda' && Number(l.qty || 0) > 0 && l.billed !== false)
         .filter(l => { const t = parseTimeMs(l.createdAt); return t >= monday.getTime() && t < sunday.getTime(); })
         .reduce((a, l) => a + Number(l.goalAmount !== undefined ? l.goalAmount : (l.amount || 0)), 0);
     }
@@ -3516,7 +3526,7 @@
       }).join('');
       box.innerHTML =
         '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between;">' +
-        '<div style="font-size:1.05rem;font-weight:900;">Vendido na semana: <span style="color:#1d4ed8;">' + formatBRL(sold) + '</span></div>' +
+        '<div style="font-size:1.05rem;font-weight:900;">Faturado na semana: <span style="color:#1d4ed8;">' + formatBRL(sold) + '</span></div>' +
         '<div style="font-size:0.95rem;font-weight:900;color:' + (reached ? '#15803d' : '#64748b') + ';">' +
         (reached ? 'Bônus garantido: ' + formatBRL(reached.bonus) + ' (' + reached.name + ')' : 'Bônus: ainda não atingiu a Simples') + '</div></div>' +
         (next ? '<div style="font-size:0.88rem;margin-top:2px;">Faltam <strong>' + formatBRL(next.target - sold) + '</strong> para a meta <strong>' + next.name + '</strong> e o bônus virar <strong>' + formatBRL(next.bonus) + '</strong>.</div>'
@@ -3539,7 +3549,7 @@
     }
     function soldBetween(storeId, start, end) {
       return getStoreRecord(storeId).logs
-        .filter(l => l.type === 'venda' && Number(l.qty || 0) > 0)
+        .filter(l => l.type === 'venda' && Number(l.qty || 0) > 0 && l.billed !== false)
         .filter(l => { const t = parseTimeMs(l.createdAt); return t >= start.getTime() && t < end.getTime(); })
         .reduce((a, l) => a + Number(l.goalAmount !== undefined ? l.goalAmount : (l.amount || 0)), 0);
     }
@@ -3762,6 +3772,7 @@
         consSel.innerHTML = '<option value="">-- Selecione o consultor --</option>' + consList.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
         consGroup.classList.remove('hidden');
         const cg = document.getElementById('modalClientGroup'); if (cg) cg.classList.remove('hidden');
+        const pg = document.getElementById('modalPaymentGroup'); if (pg) pg.classList.remove('hidden');
         saleCart = [{ category: catId, item, qty: 1, unitPrice: 0 }];
         const addCatSel = document.getElementById('modalAddCat');
         if (addCatSel) {
@@ -3791,6 +3802,8 @@
       } else {
         consSel.innerHTML = '';
         consGroup.classList.add('hidden');
+        const pg2 = document.getElementById('modalPaymentGroup'); if (pg2) pg2.classList.add('hidden');
+        const cg2 = document.getElementById('modalClientGroup'); if (cg2) cg2.classList.add('hidden');
         saleCart = [];
         if (multiSection) multiSection.classList.add('hidden');
         if (qtyGroup) qtyGroup.classList.remove('hidden');
@@ -3817,6 +3830,8 @@
       const consultant = pendingAction.isSale ? (document.getElementById('modalConsultant').value || '') : '';
       const clientName = pendingAction.isSale ? (document.getElementById('modalClientName').value || '').trim() : '';
       const clientPhone = pendingAction.isSale ? (document.getElementById('modalClientPhone').value || '').trim() : '';
+      const paymentMethod = pendingAction.isSale ? document.getElementById('modalPayment').value : '';
+      const billed = paymentMethod !== 'prazo';
       if (pendingAction.isSale && !consultant) return showToast('Selecione o consultor da venda.');
       const obs = document.getElementById('modalObs').value.trim();
       const actor = isSupervisorSession ? 'Supervisão (visão loja)' : (currentUser ? currentUser.name : 'Gestor');
@@ -3853,7 +3868,7 @@
             addedLogs.push({ ...baseLog(), saleGroupId, category: ci.category, item: ci.item,
               type: 'venda', typeLabel: 'Venda', qty: totalSaleQty, stockQty: q,
               amount: effectiveTotal, goalAmount: sub, unitPrice: q > 0 ? sub / q : sub,
-              consultant, clientName, clientPhone, obs: (obs ? obs + ' | ' : '') + 'Venda conjunta (' + saleCart.length + ' itens • Item: ' + ci.item + ' ' + formatBRL(sub) + ')' });
+              consultant, clientName, clientPhone, paymentMethod, billed, obs: (obs ? obs + ' | ' : '') + 'Venda conjunta (' + saleCart.length + ' itens • Item: ' + ci.item + ' ' + formatBRL(sub) + ')' });
           });
           const event = autoBuyLeadEvent(rec, 'Conversão automática — venda conjunta (' + formatBRL(effectiveTotal) + ') • ' + consultant);
           leads = deriveLeads([event, ...(rec.leads.history || [])]);
@@ -3861,7 +3876,7 @@
           const realQty = actionType === 'venda' && saleCart.length === 1 ? Number(saleCart[0].qty) : qty;
           addedLogs.push({ ...baseLog(), category: pendingAction.category, item: pendingAction.item,
             type: actionType, typeLabel: pendingAction.typeLabel, qty: realQty, stockQty: realQty,
-            amount, goalAmount: amount, consultant, clientName, clientPhone, obs });
+            amount, goalAmount: amount, consultant, clientName, clientPhone, paymentMethod, billed, obs });
           if (actionType === 'venda') {
             const event = autoBuyLeadEvent(rec, 'Conversão automática — ' + pendingAction.category + ' ' + pendingAction.item + ' • ' + consultant);
             leads = deriveLeads([event, ...(rec.leads.history || [])]);
