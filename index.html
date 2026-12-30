@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.8</title>
+  <title>Volkym Gestão — Estoque e Metas v24.9</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.8</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.9</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -2463,6 +2463,7 @@
       const nowMs = Date.now();
       const diffDays = Math.floor((nowMs - createdMs) / (1000 * 60 * 60 * 24));
       const remaining = RESERVA_PRAZO_DIAS - diffDays;
+      if (log.returnNote) return { remaining, diffDays, cls: 'badge-res-warn', text: 'Retorno registrado' + (log.returnNewDate ? ' • nova data ' + log.returnNewDate : '') };
       if (remaining < 0) {
         return { remaining, diffDays, cls: 'badge-res-exp', text: `Expirada há ${Math.abs(remaining)}d` };
       } else if (remaining <= 2) {
@@ -2537,7 +2538,7 @@
         const info = getReservaDeadlineInfo(l);
         const rTipo = l.reservaTipo || 'Loja';
         const rCls = rTipo === 'Ação Social' ? 'badge-res-social' : 'badge-res-loja';
-        return '<tr><td>' + esc(l.timestamp) + '</td>' +
+        return '<tr' + (l.returnNote ? ' style="background:#fef9c3;"' : '') + '><td>' + esc(l.timestamp) + '</td>' +
           '<td><span class="' + rCls + '">' + esc(rTipo) + '</span></td>' +
           '<td><strong>' + esc(l.clientName || '-') + '</strong></td>' +
           '<td><strong>' + esc(l.osNumber || '-') + '</strong></td>' +
@@ -2546,13 +2547,28 @@
           '<td><strong>' + esc(l.consultant || '-') + '</strong></td>' +
           '<td><strong>' + esc(l.qty) + '</strong></td>' +
           '<td><span class="' + esc(info.cls) + '">' + esc(info.text) + '</span></td>' +
-          '<td class="text-left">' + esc(l.obs || '-') + '</td>' +
+          '<td class="text-left">' + esc(l.obs || '-') + (l.returnNote ? '<br><strong style="color:#92400e;">↩ Retorno: ' + esc(l.returnNote) + (l.returnNewDate ? ' (nova data: ' + esc(l.returnNewDate) + ')' : '') + '</strong>' : '') + '</td>' +
           '<td style="white-space:nowrap;">' +
             '<button type="button" class="btn-sell-res" style="background:#2563eb;" onclick="sendReservaToStore(' + jsArg(l.id) + ')">➔ Enviar p/ Loja</button>' +
             '<button type="button" class="btn-sell-res" style="margin-left:4px;" onclick="sellFromReserva(' + jsArg(l.id) + ')">Vender</button>' +
-            '<button type="button" class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(' + jsArg(l.id) + ')">↩ Devolver</button>' +
+            '<button type="button" class="btn-sell-res" style="margin-left:4px;background:#d97706;" onclick="registerReservaReturn(' + jsArg(l.id) + ')">↩ Retorno</button>' +
+            '<button type="button" class="btn-return-res" style="margin-left:4px;" onclick="returnReservaToStock(' + jsArg(l.id) + ')">Devolver</button>' +
           '</td></tr>';
       }).join('');
+    }
+
+    function registerReservaReturn(logId) {
+      if (!activeStoreId) return;
+      const rec = getStoreRecord(activeStoreId);
+      const target = rec.logs.find(l => String(l.id) === String(logId));
+      if (!target) return;
+      const note = prompt('Observação do retorno — contato com ' + (target.clientName || 'cliente') + ':\nEx.: cliente pediu mais tempo, reagendou, justificou a data.', target.returnNote || '');
+      if (note === null || !note.trim()) return;
+      const newDate = prompt('Nova data combinada (dd/mm/aaaa) — deixe em branco se não houver:', target.returnNewDate || '');
+      if (newDate === null) return;
+      updateStoreRecord(activeStoreId, r => ({ ...r, logs: r.logs.map(l => String(l.id) === String(logId) ? { ...l, returnNote: note.trim(), returnNewDate: newDate.trim(), returnAt: nowISO(), updatedAt: nowISO(), _v: Number(l._v || 1) + 1 } : l) }));
+      if (isSupervisorSession && !document.getElementById('supervisorView').classList.contains('hidden')) renderSupervisor(); else renderManager();
+      showToast('Retorno registrado — reserva destacada em amarelo.');
     }
     function renderSupReservasCard() {
       const catSel = document.getElementById('supResCat');
