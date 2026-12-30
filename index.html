@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a255e">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v24.1</title>
+  <title>Volkym Gestão — Estoque e Metas v24.2</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -688,7 +688,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.1</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v24.2</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -776,12 +776,12 @@
       </div>
       <div class="kpi-grid">
         <div class="kpi-box">
-          <div class="kpi-label">SubMeta (1º Alvo)</div>
+          <div class="kpi-label">Simples / SubMeta (1º Alvo)</div>
           <div class="kpi-val" style="color:#d97706;" id="mgrSubGoalTotal">R$ 0,00</div>
           <div class="kpi-sub" id="mgrSubGoalPct">0,0% atingido</div>
         </div>
         <div class="kpi-box">
-          <div class="kpi-label">Meta Mensal (Alvo Final)</div>
+          <div class="kpi-label">Tripla / Meta Mensal (Alvo Final)</div>
           <div class="kpi-val blue" id="mgrGoalTotal">R$ 0,00</div>
           <div class="kpi-sub" id="mgrGoalPct">0,0% atingido</div>
         </div>
@@ -789,6 +789,11 @@
           <div class="kpi-label">Abatido (Venda / Passagem / Manut.)</div>
           <div class="kpi-val green" id="mgrGoalUsed">R$ 0,00</div>
           <div class="kpi-sub">Soma dos valores lançados</div>
+        </div>
+        <div class="kpi-box">
+          <div class="kpi-label">Meta Dupla Mensal (2º Alvo)</div>
+          <div class="kpi-val" style="color:#2563eb;" id="mgrDuplaTotal">R$ 50.000,00</div>
+          <div class="kpi-sub" id="mgrDuplaPct">0,0% atingido</div>
         </div>
         <div class="kpi-box">
           <div class="kpi-label">Saldo Restante da Meta</div>
@@ -973,9 +978,9 @@
       <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;">
         <strong style="font-size:0.82rem;">Consultores desta loja:</strong>
         <span id="mgrStoreConsultants" style="display:inline-flex;flex-wrap:wrap;gap:6px;"></span>
-        <span style="display:inline-flex;gap:6px;margin-left:auto;">
-          <input id="mgrNewConsultant" placeholder="Nome do consultor" style="padding:6px 9px;border-radius:8px;border:1px solid var(--border);font-size:0.82rem;">
-          <input id="mgrNewConsultantPhone" placeholder="Celular/WhatsApp" inputmode="tel" style="padding:6px 9px;border-radius:8px;border:1px solid var(--border);font-size:0.82rem;width:140px;">
+        <span style="display:flex;flex-wrap:wrap;gap:6px;width:100%;">
+          <input id="mgrNewConsultant" placeholder="Nome do consultor" style="flex:1 1 150px;padding:6px 9px;border-radius:8px;border:1px solid var(--border);font-size:0.82rem;">
+          <input id="mgrNewConsultantPhone" placeholder="Celular/WhatsApp" inputmode="tel" style="flex:1 1 140px;padding:6px 9px;border-radius:8px;border:1px solid var(--border);font-size:0.82rem;">
           <button class="tool-btn save" onclick="addStoreConsultant()">Registrar</button>
         </span>
       </div>
@@ -1216,7 +1221,7 @@
       </div>
       <div class="kpi-grid">
         <div class="kpi-box">
-          <div class="kpi-label">SubMeta (1º Alvo)</div>
+          <div class="kpi-label">Simples / SubMeta (1º Alvo)</div>
           <div class="kpi-val" style="color:#d97706;" id="supKpiSubGoal">R$ 0,00</div>
           <div class="kpi-sub" id="supKpiSubGoalPct">0,0% atingido</div>
         </div>
@@ -3473,6 +3478,10 @@
       const box = document.getElementById('mgrWeeklyGoalBody');
       if (!box || !activeStoreId) return;
       const g = getWeeklyGoals();
+      const duplaEl = document.getElementById('mgrDuplaTotal');
+      if (duplaEl) duplaEl.textContent = formatBRL(g.dupla);
+      const duplaPct = document.getElementById('mgrDuplaPct');
+      if (duplaPct) { const gs2 = getGoalSummary(activeStoreId); duplaPct.textContent = (g.dupla > 0 ? (gs2.used / g.dupla * 100) : 0).toFixed(1).replace('.', ',') + '% atingido · semanal ' + formatBRL(g.dupla / 4); }
       const sold = weeklySalesTotal(activeStoreId);
       const tiers = [
         { name: 'Simples', target: g.simples / 4, bonus: 100 },
@@ -3487,7 +3496,7 @@
         const done = sold >= t.target;
         return '<div style="position:absolute;left:' + left + '%;top:-4px;transform:translateX(-50%);text-align:center;">' +
           '<div style="width:14px;height:14px;border-radius:50%;margin:0 auto;background:' + (done ? '#16a34a' : '#fff') + ';border:3px solid ' + (done ? '#16a34a' : '#94a3b8') + ';"></div>' +
-          '<div style="font-size:0.7rem;font-weight:800;color:' + (done ? '#15803d' : '#64748b') + ';white-space:nowrap;margin-top:2px;">' + t.name + '<br>' + formatBRL(t.target) + ' · +' + formatBRL(t.bonus) + '</div></div>';
+          '<div style="font-size:0.68rem;font-weight:800;color:' + (done ? '#15803d' : '#64748b') + ';white-space:nowrap;margin-top:2px;">' + t.name + '<br>R$ ' + (t.target/1000).toLocaleString('pt-BR',{maximumFractionDigits:1}) + ' mil<br>+' + formatBRL(t.bonus) + '</div></div>';
       }).join('');
       box.innerHTML =
         '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;justify-content:space-between;">' +
@@ -3496,7 +3505,7 @@
         (reached ? 'Bônus garantido: ' + formatBRL(reached.bonus) + ' (' + reached.name + ')' : 'Bônus: ainda não atingiu a Simples') + '</div></div>' +
         (next ? '<div style="font-size:0.88rem;margin-top:2px;">Faltam <strong>' + formatBRL(next.target - sold) + '</strong> para a meta <strong>' + next.name + '</strong> e o bônus virar <strong>' + formatBRL(next.bonus) + '</strong>.</div>'
               : '<div style="font-size:0.88rem;margin-top:2px;color:#15803d;font-weight:800;">Meta Tripla batida! Bônus máximo da semana garantido.</div>') +
-        '<div style="position:relative;height:14px;background:#e2e8f0;border-radius:999px;margin:16px 8px 52px;">' +
+        '<div style="position:relative;height:14px;background:#e2e8f0;border-radius:999px;margin:16px 34px 66px;">' +
         '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,#38bdf8,#2563eb,#16a34a);border-radius:999px;"></div>' + markers + '</div>';
     }
     function weekRange(offsetWeeks) {
@@ -3533,6 +3542,9 @@
       box.innerHTML = items.length ? items.join(' ') : '<span style="color:#15803d;font-weight:700;">✓ Sem alertas: reservas em dia e nenhum lead pendente.</span>';
     }
     function renderWeeklyClients() {
+      const cc = document.getElementById('mgrWeeklyClientsCard');
+      const hist = document.getElementById('mgrHistoryCard');
+      if (cc && hist && cc.nextElementSibling !== hist) hist.parentNode.insertBefore(cc, hist);
       const tbody = document.getElementById('mgrWeeklyClientsBody');
       if (!tbody || !activeStoreId) return;
       const { start, end } = weekRange(0);
