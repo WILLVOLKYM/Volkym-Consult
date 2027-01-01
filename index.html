@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#0a255e">
+  <meta name="theme-color" content="#0047AB">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v25.0</title>
+  <title>Volkym Gestão — Estoque e Metas v26.0</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -683,12 +683,46 @@
     input, select, textarea { border-radius: 10px !important; }
     input:focus, select:focus, textarea:focus { outline: 2px solid rgba(56,189,248,.55); outline-offset: 1px; }
     #installAppBtn { position: fixed; right: 16px; bottom: 16px; z-index: 999; background: linear-gradient(135deg,#2563eb,#0ea5e9); color:#fff; border:none; border-radius:999px; padding:13px 20px; font-weight:900; box-shadow:0 12px 28px rgba(37,99,235,.4); cursor:pointer; display:none; }
+
+    /* ===== v26.0 — menu lateral azul royal, alertas, CRM mensagens ===== */
+    :root{--royal:#0047AB;--royal-dark:#00337d;}
+    header{background:linear-gradient(90deg,var(--royal-dark),var(--royal) 60%,#0b63ce)!important;}
+    #managerView.v26-on,#supervisorView.v26-on{display:grid;grid-template-columns:205px minmax(0,1fr);gap:18px;align-items:start;max-width:1420px;}
+    #managerView.v26-on>*:not(.v26-nav),#supervisorView.v26-on>*:not(.v26-nav){grid-column:2;min-width:0;}
+    .v26-nav{grid-column:1;grid-row:1/span 999;position:sticky;top:78px;background:linear-gradient(180deg,var(--royal),var(--royal-dark));border-radius:16px;padding:14px 10px;color:#fff;box-shadow:var(--shadow);z-index:50;}
+    .v26-nav-title{font-weight:900;letter-spacing:.04em;padding:2px 10px 10px;font-size:.92rem;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+    .v26-nav-toggle{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:800;}
+    .v26-nav-items{display:flex;flex-direction:column;gap:6px;}
+    .v26-nav.v26-collapsed .v26-nav-items{display:none;}
+    .v26-nav-btn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;text-align:left;background:transparent;color:#eaf2ff;border:0;border-radius:10px;padding:11px 12px;font-weight:800;font-size:.92rem;cursor:pointer;white-space:normal;overflow-wrap:anywhere;}
+    .v26-nav-btn:hover{background:rgba(255,255,255,.14);}
+    .v26-nav-btn.active{background:#fff;color:var(--royal);}
+    .v26-badge{background:#dc2626;color:#fff;border-radius:999px;min-width:24px;height:24px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;font-size:.76rem;font-weight:900;flex:0 0 auto;}
+    .v26-mute{margin-top:12px;width:100%;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:9px;cursor:pointer;font-weight:800;}
+    .v26-sec-hidden{display:none!important;}
+    .v26-home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;}
+    .v26-home-box{border:1px solid var(--border);border-radius:12px;padding:14px;background:#f4f8ff;min-width:0;overflow-wrap:anywhere;}
+    .v26-home-box h4{color:var(--royal-dark);margin-bottom:6px;font-size:.9rem;}
+    .v26-home-big{font-size:1.35rem;font-weight:900;color:var(--royal);}
+    .v26-msg{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:10px;background:#f8fafc;overflow-wrap:anywhere;}
+    .v26-msg-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+    .table-wrap{overflow-x:auto;max-width:100%;}
+    @media (max-width:1024px){#managerView.v26-on,#supervisorView.v26-on{grid-template-columns:175px minmax(0,1fr);}}
+    @media (max-width:760px){
+      #managerView.v26-on,#supervisorView.v26-on{grid-template-columns:minmax(0,1fr);}
+      #managerView.v26-on>*:not(.v26-nav),#supervisorView.v26-on>*:not(.v26-nav){grid-column:1;}
+      .v26-nav{grid-column:1;grid-row:auto;top:64px;padding:10px;}
+      .v26-nav-items{flex-direction:row;flex-wrap:wrap;}
+      .v26-nav-btn{width:auto;flex:1 1 30%;justify-content:center;padding:9px 8px;font-size:.86rem;}
+      .v26-mute{width:auto;}
+    }
+    @media print{.v26-nav{display:none!important;}#managerView.v26-on,#supervisorView.v26-on{display:block;max-width:100%;}.v26-sec-hidden{display:block!important;}}
   </style>
 </head>
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v25.0</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v26.0</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -737,7 +771,7 @@
   </div>
 
   <!-- ÁREA DO GESTOR (ISOLADA POR LOJA) -->
-  <div id="managerView" class="container hidden">
+  <div id="managerView" class="container hidden"><nav class="v26-nav no-print" id="v26Nav-mgr" aria-label="Menu Volkym Consult"><div class="v26-nav-title"><span>VOLKYM CONSULT</span><button type="button" class="v26-nav-toggle" onclick="v26ToggleNav('mgr')" aria-label="Recolher menu">☰</button></div><div class="v26-nav-items"><button type="button" class="v26-nav-btn" data-v26-area="mgr" data-v26-sec="inicio" onclick="v26ShowSection('mgr','inicio')"><span>Início</span><span class="v26-badge hidden" id="v26Badge-mgr-inicio">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="mgr" data-v26-sec="vendas" onclick="v26ShowSection('mgr','vendas')"><span>Vendas</span><span class="v26-badge hidden" id="v26Badge-mgr-vendas">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="mgr" data-v26-sec="reservas" onclick="v26ShowSection('mgr','reservas')"><span>Reservas</span><span class="v26-badge hidden" id="v26Badge-mgr-reservas">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="mgr" data-v26-sec="crm" onclick="v26ShowSection('mgr','crm')"><span>CRM</span><span class="v26-badge hidden" id="v26Badge-mgr-crm">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="mgr" data-v26-sec="estoque" onclick="v26ShowSection('mgr','estoque')"><span>Estoque</span><span class="v26-badge hidden" id="v26Badge-mgr-estoque">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="mgr" data-v26-sec="ranking" onclick="v26ShowSection('mgr','ranking')"><span>Ranking</span><span class="v26-badge hidden" id="v26Badge-mgr-ranking">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="mgr" data-v26-sec="historico" onclick="v26ShowSection('mgr','historico')"><span>Histórico</span><span class="v26-badge hidden" id="v26Badge-mgr-historico">0</span></button></div><button type="button" class="v26-mute" id="v26Mute-mgr" onclick="v26ToggleMute()">🔔 Alertas sonoros: ligados</button></nav>
     <div class="store-banner">
       <div>
         <div class="store-name" id="mgrBannerTitle">Loja</div>
@@ -752,6 +786,7 @@
 
     <div id="mgrClosingBanner" class="closing-alert hidden"></div>
 
+    <div class="card" id="mgrHomePanel"><div class="card-title"><span>Painel do Dia — Volkym Consult</span><button type="button" class="tool-btn sm" onclick="v26ToggleMute()" id="v26MuteHome">Silenciar alertas</button></div><div id="mgrHomeBody" class="v26-home-grid"></div></div>
     <!-- Meta Semanal com Bônus (fixo no topo) -->
     <div class="card" id="mgrWeeklyGoalCard">
       <div class="card-title"><span>Meta Semanal — Bônus da Loja</span><span style="font-size:0.78rem;color:var(--muted);">Semana de segunda a domingo · bônus não acumulativo</span></div>
@@ -1075,7 +1110,7 @@
   </div>
 
   <!-- ÁREA DA SUPERVISÃO -->
-  <div id="supervisorView" class="container hidden">
+  <div id="supervisorView" class="container hidden"><nav class="v26-nav no-print" id="v26Nav-sup" aria-label="Menu Volkym Consult"><div class="v26-nav-title"><span>VOLKYM CONSULT</span><button type="button" class="v26-nav-toggle" onclick="v26ToggleNav('sup')" aria-label="Recolher menu">☰</button></div><div class="v26-nav-items"><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="lojas" onclick="v26ShowSection('sup','lojas')"><span>Lojas</span><span class="v26-badge hidden" id="v26Badge-sup-lojas">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="metas" onclick="v26ShowSection('sup','metas')"><span>Metas</span><span class="v26-badge hidden" id="v26Badge-sup-metas">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="reservas" onclick="v26ShowSection('sup','reservas')"><span>Reservas</span><span class="v26-badge hidden" id="v26Badge-sup-reservas">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="estoque" onclick="v26ShowSection('sup','estoque')"><span>Estoque</span><span class="v26-badge hidden" id="v26Badge-sup-estoque">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="compra" onclick="v26ShowSection('sup','compra')"><span>Compra</span><span class="v26-badge hidden" id="v26Badge-sup-compra">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="relatorios" onclick="v26ShowSection('sup','relatorios')"><span>Relatórios</span><span class="v26-badge hidden" id="v26Badge-sup-relatorios">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="historico" onclick="v26ShowSection('sup','historico')"><span>Histórico</span><span class="v26-badge hidden" id="v26Badge-sup-historico">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="auditoria" onclick="v26ShowSection('sup','auditoria')"><span>Auditoria</span><span class="v26-badge hidden" id="v26Badge-sup-auditoria">0</span></button><button type="button" class="v26-nav-btn" data-v26-area="sup" data-v26-sec="sistema" onclick="v26ShowSection('sup','sistema')"><span>Sistema</span><span class="v26-badge hidden" id="v26Badge-sup-sistema">0</span></button></div><button type="button" class="v26-mute" id="v26Mute-sup" onclick="v26ToggleMute()">🔔 Alertas sonoros: ligados</button></nav>
     <div class="print-only">
       <h2 id="printTitle">Relatório de Estoque e Metas — Supervisão</h2>
       <p id="printTimestamp" style="font-size:0.85rem; color:#475569; margin-top:4px;"></p>
@@ -1323,18 +1358,6 @@
         <button class="tool-btn excel" onclick="exportExcel()">Exportar Excel (.xls)</button>
         <button class="tool-btn" onclick="exportCSV()">Exportar CSV</button>
         <button class="tool-btn email" onclick="sendEmail()">Enviar por E-mail</button>
-        <button class="tool-btn" onclick="exportFullNetworkBackup()" title="Exporta todas as lojas e configurações (sem senhas)">Backup Completo (Rede)</button>
-        <button class="tool-btn dark" onclick="exportStoreTransferPackage(activeStoreId)" title="Exporta apenas a loja selecionada + catálogo para repassar ao gestor">Pacote da Loja</button>
-        <label class="tool-btn" style="cursor:pointer;" title="Importa backup completo ou pacote de loja com opção de mesclar">
-          Restaurar / Mesclar
-          <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
-        </label>
-        <button class="tool-btn save" onclick="pushAllStoresToCloud()" title="Envia todas as lojas e configurações globais para a nuvem">Enviar Todas p/ Nuvem</button>
-        <button class="tool-btn save" onclick="saveChangesManual()">Salvar e Sincronizar</button>
-        <button class="tool-btn drive" onclick="requestDriveBackup(true)">Backup e Relatórios no Drive</button>
-        <button class="tool-btn" onclick="configureSyncKeyFromSupervisor()">Chave de Sincronização</button>
-        <button class="tool-btn warn" onclick="changeSupervisorPin()">Trocar Senha da Supervisão</button>
-        <button class="tool-btn" onclick="changeSupervisorPin()">Alterar Senha Supervisão</button>
       </div>
       <p style="font-size:0.78rem; color:var(--muted); margin-bottom:10px;">
         <strong>Sincronização:</strong> cada alteração salva neste aparelho e entra na fila para a nuvem (Apps Script). Sem internet, ela sobe sozinha quando a conexão voltar. O selo no topo mostra o estado real da fila.
@@ -1348,6 +1371,20 @@
       </div>
     </div>
 
+    <div class="card no-print" id="cardSupCloud"><div class="card-title"><span>Nuvem e Sincronização</span></div><p style="font-size:0.83rem;color:var(--muted);margin-bottom:12px;">Backup, envio para a nuvem e restauração — separados dos relatórios.</p><div class="toolbar no-print">        <button class="tool-btn" onclick="exportFullNetworkBackup()" title="Exporta todas as lojas e configurações (sem senhas)">Backup Completo (Rede)</button>
+        <button class="tool-btn dark" onclick="exportStoreTransferPackage(activeStoreId)" title="Exporta apenas a loja selecionada + catálogo para repassar ao gestor">Pacote da Loja</button>
+        <label class="tool-btn" style="cursor:pointer;" title="Importa backup completo ou pacote de loja com opção de mesclar">
+          Restaurar / Mesclar
+          <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)" />
+        </label>
+        <button class="tool-btn save" onclick="pushAllStoresToCloud()" title="Envia todas as lojas e configurações globais para a nuvem">Enviar Todas p/ Nuvem</button>
+        <button class="tool-btn save" onclick="saveChangesManual()">Salvar e Sincronizar</button>
+        <button class="tool-btn drive" onclick="requestDriveBackup(true)">Backup e Relatórios no Drive</button>
+</div></div>
+    <div class="card no-print" id="cardSupSystem"><div class="card-title"><span>Sistema</span></div><p style="font-size:0.83rem;color:var(--muted);margin-bottom:12px;">Chave de sincronização e senha da supervisão.</p><div class="toolbar no-print">        <button class="tool-btn" onclick="configureSyncKeyFromSupervisor()">Chave de Sincronização</button>
+        <button class="tool-btn warn" onclick="changeSupervisorPin()">Trocar Senha da Supervisão</button>
+        <button class="tool-btn" onclick="changeSupervisorPin()">Alterar Senha Supervisão</button>
+</div></div>
     <!-- Metas Semanais com Bônus -->
     <div class="card" id="cardSupWeeklyGoals">
       <div class="card-title"><span>Metas Semanais — Bônus (Simples / Dupla / Tripla)</span></div>
@@ -1555,7 +1592,21 @@
     </div>
   </div>
 
-  <!-- MODAL DE MOVIMENTAÇÃO -->
+  <div id="crmFichaModal" class="modal-backdrop"><div class="modal" style="max-width:640px;width:94%;">
+<div class="card-title"><span id="crmFichaTitle">Ficha do Cliente</span><button type="button" class="tool-btn sm" onclick="v26CloseModal('crmFichaModal')">Fechar</button></div>
+<div id="crmFichaBody"></div></div></div>
+<div id="crmMsgModal" class="modal-backdrop"><div class="modal" style="max-width:640px;width:94%;">
+<div class="card-title"><span>Mensagens para o cliente</span><button type="button" class="tool-btn sm" onclick="v26CloseModal('crmMsgModal')">Fechar</button></div>
+<p style="font-size:0.85rem;color:var(--muted);margin-bottom:10px;">Envie <strong>uma de cada vez</strong>, como conversa de pessoa. O WhatsApp abre com a mensagem pronta.</p>
+<label style="font-size:0.82rem;font-weight:700;">Motivo do contato</label>
+<select id="crmMsgMotive" onchange="v26RenderMessages()" style="width:100%;margin:6px 0 12px;">
+<option value="indicou">Indicou Ganhou (5% ou óculos solar)</option><option value="revisao">Revisão de grau</option>
+<option value="pronto">Óculos pronto</option><option value="reserva">Reserva vencendo</option>
+<option value="aniversario">Aniversário de compra</option><option value="retorno">Retorno / follow-up</option></select>
+<div id="crmMsgBody"></div>
+<button type="button" class="tool-btn save" onclick="v26RegisterContact()">✓ Registrar contato feito</button>
+</div></div>
+<!-- MODAL DE MOVIMENTAÇÃO -->
   <div id="confirmModal" class="modal-backdrop">
     <div class="modal">
       <h3 id="modalTitle">Confirmar Movimentação</h3>
@@ -1739,7 +1790,7 @@
        Mantém a estrutura Google Apps Script (GET/POST JSON).
        A chave de sincronização NÃO fica neste arquivo: é informada
        uma vez em cada aparelho e guardada só no navegador local. */
-    const APP_VERSION = '23.5.0';
+    const APP_VERSION = '26.0.0';
     const VOLKYM_SYNC = {
       endpointUrl: 'https://script.google.com/macros/s/AKfycbyhH5aZhvT-Jm4prc_wWd-Q2uJhlfJIMsa-S-D-AsaM6M-D5SnefIdud1XIm2eoTpbBmw/exec',
       sessionKey: 'volkym_v11_session',
@@ -3191,6 +3242,7 @@
         document.getElementById('managerView').classList.remove('hidden');
         switchManagerTab('mov');
         renderManagerSalesMetrics();
+        v26ShowArea('mgr');
       }
       setSyncBadge(getSyncKey() ? (navigator.onLine ? 'Nuvem pronta' : 'Offline (local)') : 'Sem chave de sync',
         getSyncKey() ? '#15803d' : '#b91c1c');
@@ -3201,6 +3253,7 @@
       document.getElementById('supervisorView').classList.remove('hidden');
       updateHeaderLabel();
       renderSupervisor();
+      v26ShowArea('sup');
     }
     function openManagerArea() {
       if (!isSupervisorSession) return;
@@ -3211,6 +3264,7 @@
       updateHeaderLabel();
       switchManagerTab('mov');
       renderManagerSalesMetrics();
+      v26ShowArea('mgr');
     }
     function logout() {
       limparSessaoVolkym();
@@ -3222,6 +3276,7 @@
       document.getElementById('headerUser').classList.add('hidden');
       document.getElementById('managerView').classList.add('hidden');
       document.getElementById('supervisorView').classList.add('hidden');
+      v26OpenedSig=v26AlertSig;
       document.getElementById('authView').classList.remove('hidden');
       document.getElementById('formLogin').reset();
       document.getElementById('formSupervisor').reset();
@@ -3649,13 +3704,19 @@
       const q = (document.getElementById('mgrCrmSearch').value || '').toLowerCase();
       const rows = entries.filter(e => crmFilter === 'todos' || e.cat === crmFilter)
         .filter(e => !q || ((e.l.clientName || '') + ' ' + (e.l.osNumber || '') + ' ' + (e.l.clientPhone || '')).toLowerCase().includes(q));
+      window.__v26CrmRows = rows;
       list.innerHTML = rows.length ? rows.slice(0, 50).map(e => {
         const phone = String(e.l.clientPhone || '').replace(/\D/g, '');
-        const wa = phone ? '<a href="https://wa.me/55' + phone + '?text=' + encodeURIComponent('Olá, ' + (e.l.clientName || '') + '! Aqui é da Volkym Consult.') + '" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;border-radius:8px;padding:6px 14px;font-weight:800;text-decoration:none;white-space:nowrap;">WhatsApp</a>' : '<span style="color:var(--muted);font-size:0.82rem;">sem número</span>';
-        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #e2e8f0;">' +
-          '<div><strong>' + esc(e.l.clientName || '—') + '</strong> <span style="background:#dbeafe;color:#1e40af;border-radius:999px;padding:2px 10px;font-size:0.72rem;font-weight:800;">' + e.label + '</span>' +
-          '<div style="font-size:0.84rem;color:#64748b;">' + esc(e.l.category + ' — ' + e.l.item) + (e.l.osNumber ? ' · OS ' + esc(e.l.osNumber) : '') + (e.l.consultant ? ' · ' + esc(e.l.consultant) : '') + ' · há ' + e.age + ' dia(s)</div></div>' + wa + '</div>';
+        const idx = rows.indexOf(e);
+        const contact = v26ContactInfo(e.l);
+        const wa = '<span style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="tool-btn sm" onclick="openCrmFicha(' + idx + ')">Ficha</button>' +
+          (phone ? '<button type="button" class="tool-btn sm" style="background:#16a34a;color:#fff;" onclick="openCrmMessages(' + idx + ')">WhatsApp</button>' : '<span style="color:var(--muted);font-size:0.82rem;">sem número</span>') + '</span>';
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;">' +
+          '<div style="cursor:pointer;min-width:0;" onclick="openCrmFicha(' + idx + ')"><strong>' + esc(e.l.clientName || '—') + '</strong> <span style="background:#dbeafe;color:#1e40af;border-radius:999px;padding:2px 10px;font-size:0.72rem;font-weight:800;">' + e.label + '</span>' +
+          '<div style="font-size:0.84rem;color:#64748b;">' + esc(e.l.category + ' — ' + e.l.item) + (e.l.osNumber ? ' · OS ' + esc(e.l.osNumber) : '') + (e.l.consultant ? ' · ' + esc(e.l.consultant) : '') + ' · há ' + e.age + ' dia(s)' +
+          (contact ? ' · ✓ contato em ' + esc(contact.at) + ' por ' + esc(contact.by) : '') + '</div></div>' + wa + '</div>';
       }).join('') : '<p style="color:#64748b;padding:10px 4px;">Nenhum cliente neste card ainda. As vendas e reservas com nome/WhatsApp alimentam o CRM automaticamente.</p>';
+      if(typeof v26Refresh==='function' && !window.__v26InRefresh){ window.__v26InRefresh=true; try{v26Refresh();}finally{window.__v26InRefresh=false;} }
     }
     function renderBonusExtrato() {
       const box = document.getElementById('supBonusExtrato');
@@ -4817,6 +4878,7 @@
       renderHistoryTable('supHistoryBody', activeStoreId, 500, true);
       renderAuditTable();
       initSupervisorCollapsibleCards();
+      if(typeof v26Refresh==='function') v26Refresh();
     }
 
     function editExitType(typeId) {
@@ -5586,6 +5648,210 @@
       state[key] = nowCollapsed;
       saveMgrCollapseState(state);
     }
+
+
+    /* ===== v26.0 — menu lateral, alertas, painel, CRM mensagens (só apresentação) ===== */
+    const V26_SECTIONS = {
+      mgr: {
+        inicio:['mgrHomePanel','mgrWeeklyGoalCard','mgrGoalCard','mgrClosingBanner'],
+        vendas:['categoriesContainer','mgrWeeklyClientsCard'],
+        reservas:['mgrReservasCard'],
+        crm:['mgrCrmCard'],
+        estoque:['mgrStockPane'],
+        ranking:['mgrSalesRankingSection','conversionSection'],
+        historico:['mgrHistoryCard']
+      },
+      sup: {
+        lojas:['cardSupIntegrated','cardSupSelector','supClosingBanner'],
+        metas:['cardSupWeeklyGoals'],
+        reservas:['cardSupReservas'],
+        estoque:['cardSupSummary'],
+        compra:['cardSupPurchase'],
+        relatorios:['cardSupReports'],
+        historico:['cardSupHistory'],
+        auditoria:['cardSupAudit'],
+        sistema:['cardSupCloud','cardSupSystem','cardSupTeam','cardSupConfig']
+      }
+    };
+    let v26Current = { mgr:'inicio', sup:'lojas' };
+    let v26UserInteracted = false, v26AudioCtx = null, v26BeepCount = 0, v26AlertSig = '', v26OpenedSig = '';
+    document.addEventListener('pointerdown', () => { v26UserInteracted = true; }, { passive:true });
+    function v26ToggleNav(area){ const n=document.getElementById('v26Nav-'+area); if(n) n.classList.toggle('v26-collapsed'); }
+    function v26Muted(){ try{return localStorage.getItem('volkym_alert_sound_muted')==='1';}catch(_){return false;} }
+    function v26ToggleMute(){
+      const next = !v26Muted();
+      try{localStorage.setItem('volkym_alert_sound_muted', next?'1':'0');}catch(_){}
+      v26SyncMuteLabels(); showToast(next?'Alertas sonoros silenciados.':'Alertas sonoros ligados.');
+    }
+    function v26SyncMuteLabels(){
+      const m=v26Muted();
+      ['v26Mute-mgr','v26Mute-sup'].forEach(id=>{const e=document.getElementById(id); if(e) e.textContent=m?'🔕 Alertas sonoros: silenciados':'🔔 Alertas sonoros: ligados';});
+      const h=document.getElementById('v26MuteHome'); if(h) h.textContent=m?'Ativar som dos alertas':'Silenciar alertas';
+    }
+    function v26ShowArea(area){
+      ['managerView','supervisorView'].forEach(id=>{const e=document.getElementById(id); if(e) e.classList.add('v26-on');});
+      v26SyncMuteLabels();
+      if(area) v26ShowSection(area, v26Current[area] || (area==='mgr'?'inicio':'lojas'), true);
+      v26Refresh();
+    }
+    function v26ShowSection(area, sec, silent){
+      if(!V26_SECTIONS[area] || !V26_SECTIONS[area][sec]) return;
+      v26Current[area]=sec;
+      const mapped=new Set(); Object.values(V26_SECTIONS[area]).flat().forEach(id=>mapped.add(id));
+      mapped.forEach(id=>{const e=document.getElementById(id); if(e) e.classList.toggle('v26-sec-hidden', !V26_SECTIONS[area][sec].includes(id));});
+      document.querySelectorAll('[data-v26-area="'+area+'"]').forEach(b=>b.classList.toggle('active', b.dataset.v26Sec===sec));
+      if(area==='mgr'){
+        const wantStock = sec==='estoque';
+        const stockHidden = document.getElementById('mgrStockPane').classList.contains('hidden');
+        if(wantStock && stockHidden) switchManagerTab('stock');
+        if(!wantStock && !stockHidden) switchManagerTab('mov');
+        // switchManagerTab re-renderiza; reaplica o filtro da seção
+        mapped.forEach(id=>{const e=document.getElementById(id); if(e) e.classList.toggle('v26-sec-hidden', !V26_SECTIONS.mgr[sec].includes(id));});
+      }
+      if(!silent){ v26OpenedSig=v26AlertSig; v26BeepCount=0; }
+      v26Refresh();
+    }
+    function v26AlertCounts(){
+      const out={reservas:0,crm:0,estoque:0,lowItems:[]};
+      if(!activeStoreId) return out;
+      try{
+        const rec=getStoreRecord(activeStoreId);
+        out.reservas=rec.logs.filter(l=>l.type==='reserva'&&!l.returned&&!l.convertedToSale&&!l.sentToStore&&!l.returnNote&&getReservaDeadlineInfo(l).remaining<=2).length;
+        out.crm=crmEntries().filter(e=>e.cat==='hoje'||e.cat==='prontos').length;
+        getCategories().forEach(c=>c.items.forEach(it=>{const st=getItemStats(activeStoreId,c.id,it,'month'); if(st.current<=20){out.estoque++; out.lowItems.push({name:c.label+' — '+it,current:st.current});}}));
+        out.lowItems.sort((a,b)=>a.current-b.current);
+      }catch(_){}
+      return out;
+    }
+    function v26SetBadge(area,sec,n){
+      const e=document.getElementById('v26Badge-'+area+'-'+sec); if(!e) return;
+      e.textContent=n; e.classList.toggle('hidden', !(n>0));
+    }
+    function v26Beep(){
+      if(v26Muted()||!v26UserInteracted) return;
+      try{
+        v26AudioCtx=v26AudioCtx||new (window.AudioContext||window.webkitAudioContext)();
+        if(v26AudioCtx.state==='suspended') v26AudioCtx.resume();
+        const o=v26AudioCtx.createOscillator(), g=v26AudioCtx.createGain();
+        o.frequency.value=880; o.type='sine'; g.gain.setValueAtTime(0.12,v26AudioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001,v26AudioCtx.currentTime+0.35);
+        o.connect(g); g.connect(v26AudioCtx.destination); o.start(); o.stop(v26AudioCtx.currentTime+0.4);
+      }catch(_){}
+    }
+    setInterval(()=>{
+      const c=v26AlertCounts(); const total=c.reservas+c.crm;
+      if(total>0 && v26AlertSig!==v26OpenedSig && v26BeepCount<3){ v26Beep(); if(v26UserInteracted&&!v26Muted()) v26BeepCount++; }
+    },60000);
+    function v26Refresh(){
+      if(!activeStoreId) return;
+      const c=v26AlertCounts();
+      v26SetBadge('mgr','reservas',c.reservas); v26SetBadge('mgr','crm',c.crm); v26SetBadge('mgr','estoque',c.estoque);
+      v26SetBadge('sup','reservas',c.reservas); v26SetBadge('sup','estoque',c.estoque); v26SetBadge('sup','compra',c.estoque);
+      const sig=[activeStoreId,c.reservas,c.crm].join('|');
+      if(sig!==v26AlertSig){ v26AlertSig=sig; v26BeepCount=0; }
+      v26RenderHome(c); v26SyncMuteLabels();
+    }
+    function v26RenderHome(c){
+      const box=document.getElementById('mgrHomeBody'); if(!box||!activeStoreId) return;
+      c=c||v26AlertCounts();
+      const now=new Date(); const startToday=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+      const rec=getStoreRecord(activeStoreId);
+      const today=rec.logs.filter(l=>l.type==='venda'&&Number(l.qty||0)>0&&l.billed!==false&&parseTimeMs(l.createdAt)>=startToday)
+        .reduce((a,l)=>a+Number(l.goalAmount!==undefined?l.goalAmount:(l.amount||0)),0);
+      const week=weeklySalesTotal(activeStoreId); const g=getWeeklyGoals();
+      const dayIdx=(now.getDay()+6)%7; const expected=(g.simples/4)*((dayIdx+1)/7);
+      const ritmo=week>=expected
+        ? '<span style="color:#15803d;font-weight:800;">✓ No ritmo da Simples</span>'
+        : '<span style="color:#b91c1c;font-weight:800;">⚠ Abaixo do ritmo: faltam '+formatBRL(expected-week)+' para o ritmo da Simples</span>';
+      const retornos=crmEntries().filter(e=>e.cat==='hoje'||e.cat==='prontos').slice(0,3)
+        .map(e=>esc(e.l.clientName||'—')+' ('+esc(e.label)+')').join('<br>')||'Nenhum retorno pendente hoje.';
+      const crit=c.lowItems.slice(0,5).map(i=>esc(i.name)+': <strong>'+i.current+' un.</strong>').join('<br>')||'Estoque sem itens críticos.';
+      box.innerHTML=
+        '<div class="v26-home-box"><h4>Faturado hoje</h4><div class="v26-home-big">'+formatBRL(today)+'</div><div>Semana: <strong>'+formatBRL(week)+'</strong> / '+formatBRL(g.simples/4)+' (Simples)</div><div style="margin-top:6px;">'+ritmo+'</div></div>'+
+        '<div class="v26-home-box"><h4>Retornos de hoje ('+c.crm+')</h4><div>'+retornos+'</div><button type="button" class="tool-btn sm" style="margin-top:8px;" onclick="v26ShowSection(\'mgr\',\'crm\')">Abrir CRM</button></div>'+
+        '<div class="v26-home-box"><h4>Reservas vencendo/vencidas ('+c.reservas+')</h4><div>'+(c.reservas?'Chamar os clientes antes do prazo de 10 dias.':'Nenhuma reserva em risco.')+'</div><button type="button" class="tool-btn sm" style="margin-top:8px;" onclick="v26ShowSection(\'mgr\',\'reservas\')">Abrir Reservas</button></div>'+
+        '<div class="v26-home-box"><h4>Estoque crítico (≤ 20 un.)</h4><div>'+crit+'</div><button type="button" class="tool-btn sm" style="margin-top:8px;" onclick="v26ShowSection(\'mgr\',\'estoque\')">Abrir Estoque</button></div>';
+    }
+    /* CRM — ficha e mensagens humanas */
+    let v26CrmCurrent=null;
+    function v26ContactKey(l){ return String(l.clientPhone||'').replace(/\D/g,'')||((l.clientName||'')+'|'+(l.osNumber||'')); }
+    function v26Contacts(){ try{return JSON.parse(localStorage.getItem('volkym_crm_contacts_v1')||'{}');}catch(_){return {};} }
+    function v26ContactInfo(l){ const all=v26Contacts(); return (all[activeStoreId]||{})[v26ContactKey(l)]||null; }
+    function v26MotiveFor(e){
+      if(e.cat==='prontos') return 'pronto';
+      if(e.cat==='hoje'||e.cat==='leads') return e.l.type==='reserva'?'reserva':'retorno';
+      if(e.cat==='revisao') return 'revisao';
+      if(e.cat==='aniversario') return 'aniversario';
+      return 'indicou';
+    }
+    function v26BuildMessages(opts){
+      const first=String(opts.name||'').trim().split(/\s+/)[0]||'';
+      const hour=(opts.hour!==undefined?opts.hour:new Date().getHours());
+      const greet=hour<12?'Bom dia':(hour<18?'Boa tarde':'Boa noite');
+      const store=String(opts.store||'').split('|')[0].trim().toLowerCase().replace(/(^|\s)(\S)/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos)\b/g,w=>w.toLowerCase());
+      const motivos={
+        indicou:'Tudo bem com você? Como está a adaptação com os óculos novos? Ah, e indicando alguém pra gente, você ganha 5% do valor da compra em crédito aqui na loja, ou um óculos solar 😊',
+        revisao:'Tudo bem com você? Já faz um tempo dos seus óculos, que tal revisarmos seu grau pra manter sua visão em dia?',
+        pronto:'Tudo bem com você? Seu óculos já está pronto pra retirada 😊',
+        reserva:'Tudo bem com você? Passando pra falar da sua reserva, conseguimos dar andamento?',
+        aniversario:'Tudo bem com você? Faz um ano dos seus óculos, hora de revisar seu grau e cuidar da sua visão 😊',
+        retorno:'Tudo bem com você? Você tinha ficado de retornar, consigo te ajudar?'
+      };
+      return [
+        'Olá, '+first+'! '+greet+' 😊',
+        opts.consultant ? ('Aqui é '+opts.consultant+', da Volkym de '+store+'.') : ('Aqui é da Volkym de '+store+', onde você fez seus óculos com a gente.'),
+        motivos[opts.motive]||motivos.retorno
+      ];
+    }
+    function openCrmFicha(idx){
+      const e=(window.__v26CrmRows||[])[idx]; if(!e) return; v26CrmCurrent=e;
+      const l=e.l; const phone=String(l.clientPhone||'').replace(/\D/g,'');
+      const hist=getStoreRecord(activeStoreId).logs
+        .filter(x=>(x.type==='venda'||x.type==='reserva')&&((phone&&String(x.clientPhone||'').replace(/\D/g,'')===phone)||(!phone&&x.clientName===l.clientName)))
+        .sort((a,b)=>parseTimeMs(b.createdAt)-parseTimeMs(a.createdAt)).slice(0,20);
+      const contact=v26ContactInfo(l);
+      document.getElementById('crmFichaTitle').textContent='Ficha — '+(l.clientName||'Cliente');
+      document.getElementById('crmFichaBody').innerHTML=
+        '<p><strong>WhatsApp:</strong> '+esc(l.clientPhone||'sem número')+'<br><strong>OS:</strong> '+esc(l.osNumber||'—')+
+        '<br><strong>Consultor:</strong> '+esc(l.consultant||'—')+'<br><strong>Motivo do retorno:</strong> '+esc(e.label)+
+        (contact?'<br><strong>Último contato:</strong> '+esc(contact.at)+' por '+esc(contact.by):'')+'</p>'+
+        '<h4 style="margin:14px 0 8px;">Histórico nesta loja</h4>'+
+        (hist.length?hist.map(x=>'<div style="padding:8px 0;border-bottom:1px solid #e2e8f0;">'+esc(x.timestamp||'')+' · <strong>'+(x.type==='venda'?'Venda':'Reserva')+'</strong> · '+esc(x.category+' — '+x.item)+(x.osNumber?' · OS '+esc(x.osNumber):'')+(x.type==='venda'?' · '+formatBRL(x.amount||0):'')+'</div>').join(''):'<p>Sem histórico.</p>')+
+        (phone?'<button type="button" class="tool-btn save" style="margin-top:14px;" onclick="openCrmMessages('+idx+')">Montar mensagens WhatsApp</button>':'');
+      document.getElementById('crmFichaModal').classList.add('open');
+    }
+    function openCrmMessages(idx){
+      const e=(window.__v26CrmRows||[])[idx]; if(!e) return; v26CrmCurrent=e;
+      document.getElementById('crmFichaModal').classList.remove('open');
+      document.getElementById('crmMsgMotive').value=v26MotiveFor(e);
+      v26RenderMessages();
+      document.getElementById('crmMsgModal').classList.add('open');
+    }
+    function v26RenderMessages(){
+      const e=v26CrmCurrent; if(!e) return;
+      const motive=document.getElementById('crmMsgMotive').value;
+      const msgs=v26BuildMessages({name:e.l.clientName,store:getStoreNameById(activeStoreId),consultant:e.l.consultant,motive});
+      const phone=String(e.l.clientPhone||'').replace(/\D/g,'');
+      window.__v26Msgs=msgs;
+      document.getElementById('crmMsgBody').innerHTML=msgs.map((m,i)=>
+        '<div class="v26-msg"><strong>Mensagem '+(i+1)+'</strong><div style="margin-top:6px;">'+esc(m)+'</div>'+
+        '<div class="v26-msg-actions"><button type="button" class="tool-btn sm" onclick="v26CopyMsg('+i+')">Copiar</button>'+
+        (phone?'<a class="tool-btn sm" style="background:#16a34a;color:#fff;text-decoration:none;" target="_blank" rel="noopener" href="https://wa.me/55'+phone+'?text='+encodeURIComponent(m)+'">Abrir WhatsApp</a>':'')+
+        '</div></div>').join('');
+    }
+    function v26CopyMsg(i){
+      const m=(window.__v26Msgs||[])[i]||'';
+      if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(m).then(()=>showToast('Mensagem '+(i+1)+' copiada.'));
+      else showToast(m);
+    }
+    function v26RegisterContact(){
+      const e=v26CrmCurrent; if(!e||!activeStoreId) return;
+      const all=v26Contacts(); all[activeStoreId]=all[activeStoreId]||{};
+      all[activeStoreId][v26ContactKey(e.l)]={at:new Date().toLocaleString('pt-BR'),by:getActiveActorName()};
+      try{localStorage.setItem('volkym_crm_contacts_v1',JSON.stringify(all));}catch(_){}
+      showToast('Contato registrado.'); v26CloseModal('crmMsgModal'); renderCRM();
+    }
+    function v26CloseModal(id){ const e=document.getElementById(id); if(e) e.classList.remove('open'); }
 
     window.addEventListener('DOMContentLoaded', async () => {
       try {
