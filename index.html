@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0047AB">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v26.0</title>
+  <title>Volkym Gestão — Estoque e Metas v26.1</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -722,7 +722,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v26.0</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v26.1</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -786,7 +786,7 @@
 
     <div id="mgrClosingBanner" class="closing-alert hidden"></div>
 
-    <div class="card" id="mgrHomePanel"><div class="card-title"><span>Painel do Dia — Volkym Consult</span><button type="button" class="tool-btn sm" onclick="v26ToggleMute()" id="v26MuteHome">Silenciar alertas</button></div><div id="mgrHomeBody" class="v26-home-grid"></div></div>
+    <div class="card" id="mgrHomePanel"><div class="card-title"><span>Painel do Dia — Volkym Consult</span><button type="button" class="tool-btn sm" onclick="v26ToggleMute()" id="v26MuteHome">Silenciar alertas</button></div><div id="mgrHomeBody" class="v26-home-grid"></div><div style="margin-top:10px;"><button type="button" class="tool-btn sm" onclick="v261OpenManual()">📘 Manual da Loja</button></div></div>
     <!-- Meta Semanal com Bônus (fixo no topo) -->
     <div class="card" id="mgrWeeklyGoalCard">
       <div class="card-title"><span>Meta Semanal — Bônus da Loja</span><span style="font-size:0.78rem;color:var(--muted);">Semana de segunda a domingo · bônus não acumulativo</span></div>
@@ -807,6 +807,7 @@
     <div class="card" id="mgrCrmCard">
       <div class="card-title"><span>CRM Volkym Consult — Clientes e Retornos</span><span style="font-size:0.78rem;color:var(--muted);">Alimentado por leads, vendas e reservas</span></div>
       <div id="mgrCrmCards" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:center;"><label style="font-weight:700;font-size:0.85rem;">Carteira do consultor:</label><select id="mgrCrmConsultant" onchange="renderCRM()" style="flex:1;min-width:180px;"></select><span id="mgrCrmConsultantCounts" style="font-size:0.82rem;color:#475569;"></span></div>
       <input id="mgrCrmSearch" type="text" placeholder="Buscar por nome, OS ou WhatsApp..." oninput="renderCRM()" style="width:100%;margin-bottom:8px;" />
       <div id="mgrCrmList"></div>
     </div>
@@ -1602,10 +1603,23 @@
 <select id="crmMsgMotive" onchange="v26RenderMessages()" style="width:100%;margin:6px 0 12px;">
 <option value="indicou">Indicou Ganhou (5% ou óculos solar)</option><option value="revisao">Revisão de grau</option>
 <option value="pronto">Óculos pronto</option><option value="reserva">Reserva vencendo</option>
-<option value="aniversario">Aniversário de compra</option><option value="retorno">Retorno / follow-up</option></select>
+<option value="aniversario">Aniversário de compra</option><option value="retorno">Retorno / follow-up</option><option value="avaliacao">Lead frio — avaliação visual gratuita</option><option value="renovacao">Lead frio — renovação</option><option value="condicao">Lead frio — condição do mês</option></select>
 <div id="crmMsgBody"></div>
 <button type="button" class="tool-btn save" onclick="v26RegisterContact()">✓ Registrar contato feito</button>
 </div></div>
+<div id="manualModal" class="modal-backdrop"><div class="modal" style="max-width:760px;width:96%;max-height:90vh;overflow:auto;">
+<div class="card-title"><span>📘 Manual da Loja — Volkym Consult</span><button type="button" class="tool-btn sm" onclick="v26CloseModal('manualModal')">Fechar</button></div>
+<div style="line-height:1.55;font-size:0.94rem;">
+<h4>1. Entrar</h4><p>Abra o app pelo ícone, escolha Loja/Gestor, digite celular e senha da loja. Se pedir chave de sincronização, peça à supervisão — nunca compartilhe.</p>
+<h4>2. Painel do Dia e Tarefa do Dia</h4><p>Veja faturado hoje/semana, ritmo da meta, estoque crítico e a <strong>Tarefa do Dia</strong>: lista pronta de quem chamar hoje. Toque em Ficha/WhatsApp para agir. Acompanhe a <strong>meta diária de contatos</strong> (padrão 10) e ajuste se a supervisão orientar.</p>
+<h4>3. Registrar venda</h4><p>Em Vendas/Movimentações, escolha categoria e armação, quantidade, valor, consultor, cliente/WhatsApp e <strong>forma de pagamento</strong>. Dinheiro, Pix, débito e crédito (inclusive parcelado) contam como faturado na meta semanal; a prazo/fiado não conta.</p>
+<h4>4. Reserva e retorno amarelo</h4><p>Cadastre reserva com cliente, OS, referência, consultor e WhatsApp. Prazo de 10 dias: vencendo fica em alerta. Ligou para o cliente? Use <strong>↩ Retorno</strong>, anote o combinado e a nova data — a reserva fica <strong>amarela</strong> (contato já feito).</p>
+<h4>5. CRM e as 3 mensagens</h4><p>No CRM, abra a Ficha e toque em WhatsApp: são <strong>3 mensagens curtas</strong> (saudação com nome; identificação da loja/consultor; pergunta + motivo). Envie <strong>uma de cada vez</strong>, espere responder, e registre o contato feito. Nada de textão.</p>
+<h4>6. Leads quentes x frios e régua</h4><p><strong>Quente</strong> (reserva ativa, óculos pronto, lead pendente, revisão vencendo, comprou há até 90 dias p/ Indicou Ganhou): contato em até 24h. <strong>Frio</strong> (última compra há mais de 1 ano ou sem compra): 1x por mês com avaliação gratuita, renovação ou condição do mês. Use os cartões 30/90/180/365 dias e o filtro <strong>Carteira do consultor</strong>.</p>
+<h4>7. Estoque e compra</h4><p>Confira o estoque, lance entradas e veja a sugestão de compra por item (completa até 20 un.). Item em alerta vermelho no menu = estoque baixo.</p>
+<h4>8. Sincronizar e alertas</h4><p>Com internet, sincroniza sozinho; sem internet, guarda na fila e envia depois. Use “Sincronizar Agora” se precisar. Selos vermelhos mostram pendências; o som toca até 3x por minuto — silencie no botão do painel durante atendimento.</p>
+<h4>9. Fechamento do mês</h4><p>Manual, no primeiro dia útil, pela supervisão: mantém reservas ativas por padrão, nada é apagado sem marcar. Avise a supervisão antes de fechar.</p>
+</div></div></div>
 <!-- MODAL DE MOVIMENTAÇÃO -->
   <div id="confirmModal" class="modal-backdrop">
     <div class="modal">
@@ -1790,7 +1804,7 @@
        Mantém a estrutura Google Apps Script (GET/POST JSON).
        A chave de sincronização NÃO fica neste arquivo: é informada
        uma vez em cada aparelho e guardada só no navegador local. */
-    const APP_VERSION = '26.0.0';
+    const APP_VERSION = '26.1.0';
     const VOLKYM_SYNC = {
       endpointUrl: 'https://script.google.com/macros/s/AKfycbyhH5aZhvT-Jm4prc_wWd-Q2uJhlfJIMsa-S-D-AsaM6M-D5SnefIdud1XIm2eoTpbBmw/exec',
       sessionKey: 'volkym_v11_session',
@@ -3684,7 +3698,12 @@
           if (age >= 330 && age <= 395) { cat = 'aniversario'; label = 'Aniversário de compra'; }
           else if (age >= 150 && age < 330) { cat = 'revisao'; label = 'Revisão de grau'; }
         }
-        out.push({ l, cat, label, age });
+        const saleAges = rec.logs.filter(x=>x.type==='venda'&&((l.clientPhone&&String(x.clientPhone||'').replace(/\D/g,'')===String(l.clientPhone).replace(/\D/g,''))||(!l.clientPhone&&x.clientName===l.clientName))).map(x=>Math.floor((now-parseTimeMs(x.createdAt))/day));
+        const lastSaleAge = saleAges.length?Math.min(...saleAges):null;
+        const quente = cat==='hoje'||cat==='prontos'||cat==='leads'||cat==='revisao'||(lastSaleAge!==null&&lastSaleAge<=90);
+        const frio = lastSaleAge===null||lastSaleAge>365;
+        const regua = lastSaleAge===null?null:(lastSaleAge<=30?30:(lastSaleAge<=90?90:(lastSaleAge<=180?180:(lastSaleAge<=365?365:null))));
+        out.push({ l, cat, label, age, lastSaleAge, quente, frio, regua });
       });
       return out;
     }
@@ -3694,15 +3713,18 @@
       const entries = crmEntries();
       const rec = getStoreRecord(activeStoreId);
       const pendingLeads = Math.max(0, (rec.leads.inCount || 0) - (rec.leads.buyCount || 0) - (rec.leads.leakCount || 0));
-      const defs = [['hoje','Retornos de hoje'],['prontos','Óculos prontos'],['leads','Leads pendentes'],['revisao','Revisão de grau'],['aniversario','Aniversário de compra'],['todos','Todos os clientes']];
+      const defs = [['hoje','Retornos de hoje'],['prontos','Óculos prontos'],['leads','Leads pendentes'],['quente','🔥 Leads quentes'],['frio','❄ Leads frios'],['revisao','Revisão de grau'],['aniversario','Aniversário de compra'],['regua30','Régua 30 dias'],['regua90','Régua 90 dias'],['regua180','Régua 180 dias'],['regua365','Régua 365 dias'],['todos','Todos os clientes']];
       cards.innerHTML = defs.map(([f, name]) => {
-        const n = f === 'todos' ? entries.length : entries.filter(e => e.cat === f).length + (f === 'leads' ? pendingLeads : 0);
+        const n = f === 'todos' ? entries.length : entries.filter(e => v261CrmMatch(e,f)).length + (f === 'leads' ? pendingLeads : 0);
         const active = crmFilter === f;
         return '<button onclick="setCrmFilter(\'' + f + '\')" style="border:2px solid ' + (active ? '#2563eb' : '#dbeafe') + ';background:' + (active ? '#eff6ff' : '#fff') + ';border-radius:14px;padding:12px 8px;cursor:pointer;text-align:center;">' +
           '<div style="font-size:1.4rem;font-weight:900;color:#0a255e;">' + n + '</div><div style="font-size:0.78rem;font-weight:700;color:#475569;">' + name + '</div></button>';
       }).join('');
       const q = (document.getElementById('mgrCrmSearch').value || '').toLowerCase();
-      const rows = entries.filter(e => crmFilter === 'todos' || e.cat === crmFilter)
+      v261FillConsultantFilter(entries);
+      const consSel=(document.getElementById('mgrCrmConsultant')||{}).value||'';
+      const rows = entries.filter(e => v261CrmMatch(e,crmFilter))
+        .filter(e => !consSel || (e.l.consultant||'')===consSel)
         .filter(e => !q || ((e.l.clientName || '') + ' ' + (e.l.osNumber || '') + ' ' + (e.l.clientPhone || '')).toLowerCase().includes(q));
       window.__v26CrmRows = rows;
       list.innerHTML = rows.length ? rows.slice(0, 50).map(e => {
@@ -5770,7 +5792,7 @@
         '<div class="v26-home-box"><h4>Faturado hoje</h4><div class="v26-home-big">'+formatBRL(today)+'</div><div>Semana: <strong>'+formatBRL(week)+'</strong> / '+formatBRL(g.simples/4)+' (Simples)</div><div style="margin-top:6px;">'+ritmo+'</div></div>'+
         '<div class="v26-home-box"><h4>Retornos de hoje ('+c.crm+')</h4><div>'+retornos+'</div><button type="button" class="tool-btn sm" style="margin-top:8px;" onclick="v26ShowSection(\'mgr\',\'crm\')">Abrir CRM</button></div>'+
         '<div class="v26-home-box"><h4>Reservas vencendo/vencidas ('+c.reservas+')</h4><div>'+(c.reservas?'Chamar os clientes antes do prazo de 10 dias.':'Nenhuma reserva em risco.')+'</div><button type="button" class="tool-btn sm" style="margin-top:8px;" onclick="v26ShowSection(\'mgr\',\'reservas\')">Abrir Reservas</button></div>'+
-        '<div class="v26-home-box"><h4>Estoque crítico (≤ 20 un.)</h4><div>'+crit+'</div><button type="button" class="tool-btn sm" style="margin-top:8px;" onclick="v26ShowSection(\'mgr\',\'estoque\')">Abrir Estoque</button></div>';
+        v261HomeExtra()+'<div class="v26-home-box"><h4>Estoque crítico (≤ 20 un.)</h4><div>'+crit+'</div><button type="button" class="tool-btn sm" style="margin-top:8px;" onclick="v26ShowSection(\'mgr\',\'estoque\')">Abrir Estoque</button></div>';
     }
     /* CRM — ficha e mensagens humanas */
     let v26CrmCurrent=null;
@@ -5782,6 +5804,7 @@
       if(e.cat==='hoje'||e.cat==='leads') return e.l.type==='reserva'?'reserva':'retorno';
       if(e.cat==='revisao') return 'revisao';
       if(e.cat==='aniversario') return 'aniversario';
+      if(e.frio) return 'avaliacao';
       return 'indicou';
     }
     function v26BuildMessages(opts){
@@ -5795,7 +5818,10 @@
         pronto:'Tudo bem com você? Seu óculos já está pronto pra retirada 😊',
         reserva:'Tudo bem com você? Passando pra falar da sua reserva, conseguimos dar andamento?',
         aniversario:'Tudo bem com você? Faz um ano dos seus óculos, hora de revisar seu grau e cuidar da sua visão 😊',
-        retorno:'Tudo bem com você? Você tinha ficado de retornar, consigo te ajudar?'
+        retorno:'Tudo bem com você? Você tinha ficado de retornar, consigo te ajudar?',
+        avaliacao:'Tudo bem com você? Estamos com avaliação visual gratuita aqui na loja, quer que eu reserve um horário pra você?',
+        renovacao:'Tudo bem com você? Faz tempo dos seus óculos, que tal renovar e cuidar da sua visão com uma condição especial?',
+        condicao:'Tudo bem com você? Esse mês estamos com uma condição especial pra você voltar aqui na loja, quer que eu te conte?'
       };
       return [
         'Olá, '+first+'! '+greet+' 😊',
@@ -5852,6 +5878,48 @@
       showToast('Contato registrado.'); v26CloseModal('crmMsgModal'); renderCRM();
     }
     function v26CloseModal(id){ const e=document.getElementById(id); if(e) e.classList.remove('open'); }
+
+    
+    /* ===== v26.1 — Live Retail: tarefa do dia, carteira, régua, meta de contatos, manual ===== */
+    function v261CrmMatch(e,f){
+      if(f==='todos') return true;
+      if(f==='quente') return !!e.quente;
+      if(f==='frio') return !!e.frio;
+      if(f.indexOf('regua')===0) return e.regua===Number(f.slice(5));
+      return e.cat===f;
+    }
+    function v261FillConsultantFilter(entries){
+      const sel=document.getElementById('mgrCrmConsultant'); if(!sel) return;
+      const cur=sel.value;
+      const names=[...new Set([...getStoreConsultants(activeStoreId),...entries.map(e=>e.l.consultant||'').filter(Boolean)])].sort();
+      sel.innerHTML='<option value="">Todos os consultores ('+entries.length+')</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+' ('+entries.filter(e=>(e.l.consultant||'')===n).length+')</option>').join('');
+      if(names.includes(cur)) sel.value=cur;
+      const cc=document.getElementById('mgrCrmConsultantCounts');
+      if(cc) cc.textContent=names.length?names.map(n=>n+': '+entries.filter(e=>(e.l.consultant||'')===n).length).join(' · '):'Cadastre os consultores da loja no Ranking.';
+    }
+    function v261ContactGoal(){ const v=Number(localStorage.getItem('volkym_contact_goal_'+activeStoreId)); return v>0?v:10; }
+    function v261SetContactGoal(){ const v=prompt('Meta diária de contatos da loja:', String(v261ContactGoal())); if(v===null) return; const n=Math.max(1,Math.min(200,Number(v)||10)); try{localStorage.setItem('volkym_contact_goal_'+activeStoreId,String(n));}catch(_){} v26Refresh(); }
+    function v261ContactsToday(){
+      const all=v26Contacts(); const today=new Date().toLocaleDateString('pt-BR');
+      return Object.values(all[activeStoreId]||{}).filter(c=>String(c.at||'').startsWith(today)).length;
+    }
+    function v261HomeExtra(){
+      const entries=crmEntries();
+      const tasks=entries.filter(e=>e.cat==='hoje'||e.cat==='prontos'||e.cat==='leads').slice(0,8);
+      window.__v261Tasks=tasks;
+      const list=tasks.length?tasks.map((e,i)=>'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #e2e8f0;flex-wrap:wrap;"><span><strong>'+esc(e.l.clientName||'—')+'</strong> <small>('+esc(e.label)+(e.l.consultant?' · '+esc(e.l.consultant):'')+')</small></span><span style="display:flex;gap:6px;"><button type="button" class="tool-btn sm" onclick="v261OpenTask('+i+',\'ficha\')">Ficha</button>'+(e.l.clientPhone?'<button type="button" class="tool-btn sm" style="background:#16a34a;color:#fff;" onclick="v261OpenTask('+i+',\'msg\')">WhatsApp</button>':'')+'</span></div>').join(''):'Ninguém para chamar agora. 🎉';
+      const done=v261ContactsToday(), goal=v261ContactGoal(), pct=Math.min(100,Math.round(done/goal*100));
+      return '<div class="v26-home-box" style="grid-column:span 2;"><h4>📋 Tarefa do Dia — quem chamar hoje ('+tasks.length+')</h4><div>'+list+'</div>'+
+        '<div style="margin-top:12px;"><strong>Meta diária de contatos:</strong> '+done+' / '+goal+' ('+pct+'%) '+
+        '<button type="button" class="tool-btn sm" onclick="v261SetContactGoal()">Editar meta</button>'+
+        '<div style="height:14px;background:#dbeafe;border-radius:999px;margin-top:6px;overflow:hidden;"><div style="height:100%;width:'+pct+'%;background:#0047ab;transition:width .4s;"></div></div></div></div>';
+    }
+    function v261OpenTask(i,mode){
+      const e=(window.__v261Tasks||[])[i]; if(!e) return;
+      window.__v26CrmRows=[e]; v26ShowSection('mgr','crm');
+      if(mode==='msg') openCrmMessages(0); else openCrmFicha(0);
+    }
+    function v261OpenManual(){ const m=document.getElementById('manualModal'); if(m) m.classList.add('open'); }
 
     window.addEventListener('DOMContentLoaded', async () => {
       try {
