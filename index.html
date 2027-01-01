@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0047AB">
   <link rel="apple-touch-icon" href="icon-192.png">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Volkym Gestão — Estoque e Metas v26.1</title>
+  <title>Volkym Gestão — Estoque e Metas v26.2</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -722,7 +722,7 @@
 <body>
 
   <header class="no-print">
-    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v26.1</small></div>
+    <div class="brand"><span class="brand-mark">V</span><span><span class="brand-name">VOLKYM GESTÃO</span><span class="brand-sub">Estoque • Metas • Supervisão</span></span><small class="brand-version">v26.2</small></div>
     <div class="user-info hidden" id="headerUser">
       <span id="headerUserText"></span>
       <span id="syncStatusBadge" style="font-size:0.74rem; padding:3px 8px; border-radius:999px; background:rgba(255,255,255,0.12); color:#e2e8f0;">Nuvem pronta</span>
@@ -1603,7 +1603,7 @@
 <select id="crmMsgMotive" onchange="v26RenderMessages()" style="width:100%;margin:6px 0 12px;">
 <option value="indicou">Indicou Ganhou (5% ou óculos solar)</option><option value="revisao">Revisão de grau</option>
 <option value="pronto">Óculos pronto</option><option value="reserva">Reserva vencendo</option>
-<option value="aniversario">Aniversário de compra</option><option value="retorno">Retorno / follow-up</option><option value="avaliacao">Lead frio — avaliação visual gratuita</option><option value="renovacao">Lead frio — renovação</option><option value="condicao">Lead frio — condição do mês</option></select>
+<option value="aniversario">Aniversário de compra</option><option value="retorno">Retorno / follow-up</option><option value="avaliacao">Lead frio — avaliação visual gratuita</option><option value="renovacao">Lead frio — renovação</option><option value="condicao">Lead frio — condição do mês</option><option value="lentesdigitais">Lentes digitais — tratamento 2 anos</option></select><div id="crmMsgGuide"></div>
 <div id="crmMsgBody"></div>
 <button type="button" class="tool-btn save" onclick="v26RegisterContact()">✓ Registrar contato feito</button>
 </div></div>
@@ -1618,7 +1618,7 @@
 <h4>6. Leads quentes x frios e régua</h4><p><strong>Quente</strong> (reserva ativa, óculos pronto, lead pendente, revisão vencendo, comprou há até 90 dias p/ Indicou Ganhou): contato em até 24h. <strong>Frio</strong> (última compra há mais de 1 ano ou sem compra): 1x por mês com avaliação gratuita, renovação ou condição do mês. Use os cartões 30/90/180/365 dias e o filtro <strong>Carteira do consultor</strong>.</p>
 <h4>7. Estoque e compra</h4><p>Confira o estoque, lance entradas e veja a sugestão de compra por item (completa até 20 un.). Item em alerta vermelho no menu = estoque baixo.</p>
 <h4>8. Sincronizar e alertas</h4><p>Com internet, sincroniza sozinho; sem internet, guarda na fila e envia depois. Use “Sincronizar Agora” se precisar. Selos vermelhos mostram pendências; o som toca até 3x por minuto — silencie no botão do painel durante atendimento.</p>
-<h4>9. Fechamento do mês</h4><p>Manual, no primeiro dia útil, pela supervisão: mantém reservas ativas por padrão, nada é apagado sem marcar. Avise a supervisão antes de fechar.</p>
+<h4>9. Momento das mensagens, lentes digitais e indicações</h4><p>No modal de mensagens, o <strong>guia azul</strong> diz quando enviar cada motivo, a sequência (uma a uma, aguardar resposta), melhor horário (9–11h / 15–17h) e o que fazer se não responder. Na venda, marque <strong>Lente digital (tratamento 2 anos)</strong>: o CRM avisa aos 18 meses e cobra aos 22–23. Na ficha, registre <strong>indicações</strong> e o crédito (5% ou solar).</p><h4>10. Fechamento do mês</h4><p>Manual, no primeiro dia útil, pela supervisão: mantém reservas ativas por padrão, nada é apagado sem marcar. Avise a supervisão antes de fechar.</p>
 </div></div></div>
 <!-- MODAL DE MOVIMENTAÇÃO -->
   <div id="confirmModal" class="modal-backdrop">
@@ -1676,6 +1676,7 @@
           <option value="prazo">A prazo / fiado — NÃO conta na meta semanal</option>
         </select>
       </div>
+      <div class="form-group hidden" id="modalDigitalLensGroup"><label style="display:flex;gap:8px;align-items:center;cursor:pointer;"><input type="checkbox" id="modalDigitalLens" /> Lente digital (tratamento 2 anos)</label></div>
       <div class="form-group hidden" id="modalClientGroup">
         <label>Cliente (nome e WhatsApp — para follow-up)</label>
         <div style="display:flex;gap:8px;">
@@ -1804,7 +1805,7 @@
        Mantém a estrutura Google Apps Script (GET/POST JSON).
        A chave de sincronização NÃO fica neste arquivo: é informada
        uma vez em cada aparelho e guardada só no navegador local. */
-    const APP_VERSION = '26.1.0';
+    const APP_VERSION = '26.2.0';
     const VOLKYM_SYNC = {
       endpointUrl: 'https://script.google.com/macros/s/AKfycbyhH5aZhvT-Jm4prc_wWd-Q2uJhlfJIMsa-S-D-AsaM6M-D5SnefIdud1XIm2eoTpbBmw/exec',
       sessionKey: 'volkym_v11_session',
@@ -3703,7 +3704,10 @@
         const quente = cat==='hoje'||cat==='prontos'||cat==='leads'||cat==='revisao'||(lastSaleAge!==null&&lastSaleAge<=90);
         const frio = lastSaleAge===null||lastSaleAge>365;
         const regua = lastSaleAge===null?null:(lastSaleAge<=30?30:(lastSaleAge<=90?90:(lastSaleAge<=180?180:(lastSaleAge<=365?365:null))));
-        out.push({ l, cat, label, age, lastSaleAge, quente, frio, regua });
+        const dlAge = l.digitalLens ? Math.floor((now-parseTimeMs(l.digitalLensDate||l.createdAt))/day) : null;
+        const lentesDigitais = dlAge!==null && dlAge>=540 && dlAge<=730;
+        if(lentesDigitais && cat==='todos'){cat='lentesdigitais'; label=dlAge>=660?'Lente digital — tratamento vencendo':'Lente digital — aviso 18 meses';}
+        out.push({ l, cat, label, age, lastSaleAge, quente: quente||lentesDigitais, frio, regua, lentesDigitais, dlAge });
       });
       return out;
     }
@@ -3713,7 +3717,7 @@
       const entries = crmEntries();
       const rec = getStoreRecord(activeStoreId);
       const pendingLeads = Math.max(0, (rec.leads.inCount || 0) - (rec.leads.buyCount || 0) - (rec.leads.leakCount || 0));
-      const defs = [['hoje','Retornos de hoje'],['prontos','Óculos prontos'],['leads','Leads pendentes'],['quente','🔥 Leads quentes'],['frio','❄ Leads frios'],['revisao','Revisão de grau'],['aniversario','Aniversário de compra'],['regua30','Régua 30 dias'],['regua90','Régua 90 dias'],['regua180','Régua 180 dias'],['regua365','Régua 365 dias'],['todos','Todos os clientes']];
+      const defs = [['hoje','Retornos de hoje'],['prontos','Óculos prontos'],['leads','Leads pendentes'],['quente','🔥 Leads quentes'],['frio','❄ Leads frios'],['revisao','Revisão de grau'],['aniversario','Aniversário de compra'],['lentesdigitais','👓 Lentes digitais vencendo'],['regua30','Régua 30 dias'],['regua90','Régua 90 dias'],['regua180','Régua 180 dias'],['regua365','Régua 365 dias'],['todos','Todos os clientes']];
       cards.innerHTML = defs.map(([f, name]) => {
         const n = f === 'todos' ? entries.length : entries.filter(e => v261CrmMatch(e,f)).length + (f === 'leads' ? pendingLeads : 0);
         const active = crmFilter === f;
@@ -3879,7 +3883,7 @@
         consSel.innerHTML = '<option value="">-- Selecione o consultor --</option>' + consList.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
         consGroup.classList.remove('hidden');
         const cg = document.getElementById('modalClientGroup'); if (cg) cg.classList.remove('hidden');
-        const pg = document.getElementById('modalPaymentGroup'); if (pg) pg.classList.remove('hidden');
+        const pg = document.getElementById('modalPaymentGroup'); if (pg) pg.classList.remove('hidden'); const dlg=document.getElementById('modalDigitalLensGroup'); if(dlg) dlg.classList.remove('hidden'); const dlc=document.getElementById('modalDigitalLens'); if(dlc) dlc.checked=false;
         saleCart = [{ category: catId, item, qty: 1, unitPrice: 0 }];
         const addCatSel = document.getElementById('modalAddCat');
         if (addCatSel) {
@@ -3909,7 +3913,7 @@
       } else {
         consSel.innerHTML = '';
         consGroup.classList.add('hidden');
-        const pg2 = document.getElementById('modalPaymentGroup'); if (pg2) pg2.classList.add('hidden');
+        const pg2 = document.getElementById('modalPaymentGroup'); if (pg2) pg2.classList.add('hidden'); const dlg2=document.getElementById('modalDigitalLensGroup'); if(dlg2) dlg2.classList.add('hidden');
         const cg2 = document.getElementById('modalClientGroup'); if (cg2) cg2.classList.add('hidden');
         saleCart = [];
         if (multiSection) multiSection.classList.add('hidden');
@@ -3939,6 +3943,8 @@
       const clientPhone = pendingAction.isSale ? (document.getElementById('modalClientPhone').value || '').trim() : '';
       const paymentMethod = pendingAction.isSale ? document.getElementById('modalPayment').value : '';
       const billed = paymentMethod !== 'prazo';
+      const digitalLens = !!(pendingAction.isSale && document.getElementById('modalDigitalLens') && document.getElementById('modalDigitalLens').checked);
+      const digitalLensDate = digitalLens ? nowISO() : '';
       if (pendingAction.isSale && !consultant) return showToast('Selecione o consultor da venda.');
       const obs = document.getElementById('modalObs').value.trim();
       const actor = isSupervisorSession ? 'Supervisão (visão loja)' : (currentUser ? currentUser.name : 'Gestor');
@@ -3975,7 +3981,7 @@
             addedLogs.push({ ...baseLog(), saleGroupId, category: ci.category, item: ci.item,
               type: 'venda', typeLabel: 'Venda', qty: totalSaleQty, stockQty: q,
               amount: effectiveTotal, goalAmount: sub, unitPrice: q > 0 ? sub / q : sub,
-              consultant, clientName, clientPhone, paymentMethod, billed, obs: (obs ? obs + ' | ' : '') + 'Venda conjunta (' + saleCart.length + ' itens • Item: ' + ci.item + ' ' + formatBRL(sub) + ')' });
+              consultant, clientName, clientPhone, paymentMethod, billed, digitalLens, digitalLensDate, obs: (obs ? obs + ' | ' : '') + 'Venda conjunta (' + saleCart.length + ' itens • Item: ' + ci.item + ' ' + formatBRL(sub) + ')' });
           });
           const event = autoBuyLeadEvent(rec, 'Conversão automática — venda conjunta (' + formatBRL(effectiveTotal) + ') • ' + consultant);
           leads = deriveLeads([event, ...(rec.leads.history || [])]);
@@ -3983,7 +3989,7 @@
           const realQty = actionType === 'venda' && saleCart.length === 1 ? Number(saleCart[0].qty) : qty;
           addedLogs.push({ ...baseLog(), category: pendingAction.category, item: pendingAction.item,
             type: actionType, typeLabel: pendingAction.typeLabel, qty: realQty, stockQty: realQty,
-            amount, goalAmount: amount, consultant, clientName, clientPhone, paymentMethod, billed, obs });
+            amount, goalAmount: amount, consultant, clientName, clientPhone, paymentMethod, billed, digitalLens, digitalLensDate, obs });
           if (actionType === 'venda') {
             const event = autoBuyLeadEvent(rec, 'Conversão automática — ' + pendingAction.category + ' ' + pendingAction.item + ' • ' + consultant);
             leads = deriveLeads([event, ...(rec.leads.history || [])]);
@@ -5804,6 +5810,7 @@
       if(e.cat==='hoje'||e.cat==='leads') return e.l.type==='reserva'?'reserva':'retorno';
       if(e.cat==='revisao') return 'revisao';
       if(e.cat==='aniversario') return 'aniversario';
+      if(e.cat==='lentesdigitais'||e.lentesDigitais) return 'lentesdigitais';
       if(e.frio) return 'avaliacao';
       return 'indicou';
     }
@@ -5821,7 +5828,8 @@
         retorno:'Tudo bem com você? Você tinha ficado de retornar, consigo te ajudar?',
         avaliacao:'Tudo bem com você? Estamos com avaliação visual gratuita aqui na loja, quer que eu reserve um horário pra você?',
         renovacao:'Tudo bem com você? Faz tempo dos seus óculos, que tal renovar e cuidar da sua visão com uma condição especial?',
-        condicao:'Tudo bem com você? Esse mês estamos com uma condição especial pra você voltar aqui na loja, quer que eu te conte?'
+        condicao:'Tudo bem com você? Esse mês estamos com uma condição especial pra você voltar aqui na loja, quer que eu te conte?',
+        lentesdigitais:'Tudo bem com você? O tratamento das suas lentes digitais está chegando perto dos 2 anos, que tal revisarmos pra você não perder a proteção?'
       };
       return [
         'Olá, '+first+'! '+greet+' 😊',
@@ -5843,7 +5851,7 @@
         (contact?'<br><strong>Último contato:</strong> '+esc(contact.at)+' por '+esc(contact.by):'')+'</p>'+
         '<h4 style="margin:14px 0 8px;">Histórico nesta loja</h4>'+
         (hist.length?hist.map(x=>'<div style="padding:8px 0;border-bottom:1px solid #e2e8f0;">'+esc(x.timestamp||'')+' · <strong>'+(x.type==='venda'?'Venda':'Reserva')+'</strong> · '+esc(x.category+' — '+x.item)+(x.osNumber?' · OS '+esc(x.osNumber):'')+(x.type==='venda'?' · '+formatBRL(x.amount||0):'')+'</div>').join(''):'<p>Sem histórico.</p>')+
-        (phone?'<button type="button" class="tool-btn save" style="margin-top:14px;" onclick="openCrmMessages('+idx+')">Montar mensagens WhatsApp</button>':'');
+        v262IndicationHtml(l,idx)+(phone?'<button type="button" class="tool-btn save" style="margin-top:14px;" onclick="openCrmMessages('+idx+')">Montar mensagens WhatsApp</button>':'');
       document.getElementById('crmFichaModal').classList.add('open');
     }
     function openCrmMessages(idx){
@@ -5859,6 +5867,7 @@
       const msgs=v26BuildMessages({name:e.l.clientName,store:getStoreNameById(activeStoreId),consultant:e.l.consultant,motive});
       const phone=String(e.l.clientPhone||'').replace(/\D/g,'');
       window.__v26Msgs=msgs;
+      const guide=document.getElementById('crmMsgGuide'); if(guide) guide.innerHTML=v262GuideHtml(motive);
       document.getElementById('crmMsgBody').innerHTML=msgs.map((m,i)=>
         '<div class="v26-msg"><strong>Mensagem '+(i+1)+'</strong><div style="margin-top:6px;">'+esc(m)+'</div>'+
         '<div class="v26-msg-actions"><button type="button" class="tool-btn sm" onclick="v26CopyMsg('+i+')">Copiar</button>'+
@@ -5880,7 +5889,7 @@
     function v26CloseModal(id){ const e=document.getElementById(id); if(e) e.classList.remove('open'); }
 
     
-    /* ===== v26.1 — Live Retail: tarefa do dia, carteira, régua, meta de contatos, manual ===== */
+    /* ===== v26.2 — Live Retail: tarefa do dia, carteira, régua, meta de contatos, manual ===== */
     function v261CrmMatch(e,f){
       if(f==='todos') return true;
       if(f==='quente') return !!e.quente;
@@ -5912,7 +5921,7 @@
       return '<div class="v26-home-box" style="grid-column:span 2;"><h4>📋 Tarefa do Dia — quem chamar hoje ('+tasks.length+')</h4><div>'+list+'</div>'+
         '<div style="margin-top:12px;"><strong>Meta diária de contatos:</strong> '+done+' / '+goal+' ('+pct+'%) '+
         '<button type="button" class="tool-btn sm" onclick="v261SetContactGoal()">Editar meta</button>'+
-        '<div style="height:14px;background:#dbeafe;border-radius:999px;margin-top:6px;overflow:hidden;"><div style="height:100%;width:'+pct+'%;background:#0047ab;transition:width .4s;"></div></div></div></div>';
+        '<div style="margin-top:10px;"><strong>🎁 Indicações nesta semana:</strong> '+v262IndicationsThisWeek()+'</div>'+'<div style="height:14px;background:#dbeafe;border-radius:999px;margin-top:6px;overflow:hidden;"><div style="height:100%;width:'+pct+'%;background:#0047ab;transition:width .4s;"></div></div></div></div>';
     }
     function v261OpenTask(i,mode){
       const e=(window.__v261Tasks||[])[i]; if(!e) return;
@@ -5921,7 +5930,54 @@
     }
     function v261OpenManual(){ const m=document.getElementById('manualModal'); if(m) m.classList.add('open'); }
 
-    window.addEventListener('DOMContentLoaded', async () => {
+    
+    /* ===== v26.2 — guia de momento, lentes digitais, indicações ===== */
+    const V262_GUIDE={
+      indicou:{quando:'Na entrega dos óculos e no contato de adaptação (7 dias depois da compra).',seq:'Envie a 1ª e a 2ª, aguarde responder; só então a 3ª com o Indicou Ganhou.',hora:'Manhã 9–11h ou tarde 15–17h. Evitar noite e domingo.',sem:'Se não responder: repetir 1x em 3 dias; depois volta para a régua (30/90 dias).'},
+      revisao:{quando:'11 a 12 meses depois da compra (revisão anual de grau).',seq:'1ª e 2ª primeiro; aguarde resposta antes da 3ª (motivo).',hora:'Manhã 9–11h ou tarde 15–17h. Evitar noite e domingo.',sem:'Se não responder: repetir 1x em 3 dias; depois régua mensal.'},
+      pronto:{quando:'No mesmo dia em que o óculos fica pronto.',seq:'Pode enviar as 3 em sequência curta (é aviso esperado); aguarde confirmação de retirada.',hora:'Horário comercial, assim que ficar pronto.',sem:'Se não responder: repetir no dia seguinte; depois ligar.'},
+      reserva:{quando:'2 dias antes do vencimento e no dia do vencimento (prazo de 10 dias).',seq:'1ª e 2ª, aguarde resposta; 3ª fala da reserva. Registre o retorno (amarelo).',hora:'Manhã 9–11h ou tarde 15–17h.',sem:'Se não responder: repetir 1x em 2 dias; depois avaliar devolução ao estoque.'},
+      aniversario:{quando:'Na semana em que completa 1 ano da compra.',seq:'1ª e 2ª, aguarde resposta antes da 3ª.',hora:'Manhã 9–11h ou tarde 15–17h. Evitar noite e domingo.',sem:'Se não responder: repetir 1x em 3 dias; depois régua.'},
+      retorno:{quando:'Em até 24h depois que o cliente ficou de retornar / lead quente.',seq:'1ª e 2ª, aguarde resposta antes da 3ª.',hora:'Manhã 9–11h ou tarde 15–17h.',sem:'Se não responder: repetir 1x em 3 dias; depois régua.'},
+      avaliacao:{quando:'Lead frio: 1x por mês, com motivo novo.',seq:'1ª e 2ª, aguarde resposta; 3ª convida para avaliação gratuita. Sem pressionar.',hora:'Manhã 9–11h ou tarde 15–17h. Evitar noite e domingo.',sem:'Se não responder: só no mês seguinte, com outro motivo.'},
+      renovacao:{quando:'Lead frio / última compra há mais de 1 ano: 1x por mês.',seq:'1ª e 2ª, aguarde resposta antes da 3ª.',hora:'Manhã 9–11h ou tarde 15–17h. Evitar noite e domingo.',sem:'Se não responder: só no mês seguinte, com outro motivo.'},
+      condicao:{quando:'Lead frio: 1x por mês, quando houver condição real do mês.',seq:'1ª e 2ª, aguarde resposta antes da 3ª.',hora:'Manhã 9–11h ou tarde 15–17h. Evitar noite e domingo.',sem:'Se não responder: só no mês seguinte, com outro motivo.'},
+      lentesdigitais:{quando:'Aviso aos 18 meses da compra; contato forte aos 22–23 meses, antes de fechar 2 anos do tratamento.',seq:'1ª e 2ª, aguarde resposta; 3ª fala do tratamento vencendo e oferece revisão.',hora:'Manhã 9–11h ou tarde 15–17h. Evitar noite e domingo.',sem:'Se não responder: repetir 1x em 3 dias; depois régua mensal até os 24 meses.'}
+    };
+    function v262GuideHtml(motive){
+      const g=V262_GUIDE[motive]||V262_GUIDE.retorno;
+      return '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:0.88rem;line-height:1.5;">'+
+      '<strong>🕐 Quando enviar:</strong> '+esc(g.quando)+'<br><strong>Sequência:</strong> '+esc(g.seq)+
+      '<br><strong>Melhor horário:</strong> '+esc(g.hora)+'<br><strong>Se não responder:</strong> '+esc(g.sem)+'</div>';
+    }
+    function v262Indications(){ try{return JSON.parse(localStorage.getItem('volkym_indications_v1')||'{}');}catch(_){return {};} }
+    function v262SaveIndications(all){ try{localStorage.setItem('volkym_indications_v1',JSON.stringify(all));}catch(_){} }
+    function v262ClientIndications(l){ const all=v262Indications(); return ((all[activeStoreId]||{})[v26ContactKey(l)]||[]); }
+    function v262IndicationHtml(l,idx){
+      const list=v262ClientIndications(l);
+      return '<h4 style="margin:14px 0 8px;">🎁 Indicações (Indicou Ganhou)</h4>'+
+      (list.length?list.map(x=>'<div style="padding:6px 0;border-bottom:1px solid #e2e8f0;">'+esc(x.at)+' · indicou <strong>'+esc(x.name)+'</strong> · crédito: '+esc(x.credit)+'</div>').join(''):'<p style="color:#64748b;">Nenhuma indicação registrada ainda.</p>')+
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;"><input id="crmIndName" type="text" placeholder="Nome do indicado" style="flex:1;min-width:160px;" />'+
+      '<select id="crmIndCredit"><option value="5% em crédito">5% em crédito</option><option value="Óculos solar">Óculos solar</option></select>'+
+      '<button type="button" class="tool-btn sm" onclick="v262AddIndication('+idx+')">Registrar indicação</button></div>';
+    }
+    function v262AddIndication(idx){
+      const e=(window.__v26CrmRows||[])[idx]; if(!e||!activeStoreId) return;
+      const name=(document.getElementById('crmIndName').value||'').trim();
+      if(!name) return showToast('Informe o nome do indicado.');
+      const credit=document.getElementById('crmIndCredit').value;
+      const all=v262Indications(); all[activeStoreId]=all[activeStoreId]||{};
+      const k=v26ContactKey(e.l); all[activeStoreId][k]=all[activeStoreId][k]||[];
+      all[activeStoreId][k].push({name,credit,at:new Date().toLocaleDateString('pt-BR'),ts:Date.now(),by:getActiveActorName()});
+      v262SaveIndications(all); showToast('Indicação registrada 🎁'); openCrmFicha(idx);
+    }
+    function v262IndicationsThisWeek(){
+      const all=v262Indications(); const since=Date.now()-7*86400000; let n=0;
+      Object.values(all[activeStoreId]||{}).forEach(list=>list.forEach(x=>{ if((x.ts||0)>=since) n++; }));
+      return n;
+    }
+
+window.addEventListener('DOMContentLoaded', async () => {
       try {
         saveUsers(getUsers(), true);
         saveAllStoreData(getAllStoreData());
